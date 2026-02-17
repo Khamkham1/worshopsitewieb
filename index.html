@@ -1,0 +1,4269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevCore — Discord SaaS Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #060810;
+  --bg-secondary: #0c0f1a;
+  --bg-card: #0f1220;
+  --bg-elevated: #141829;
+  --border: rgba(99,102,241,0.15);
+  --border-hover: rgba(99,102,241,0.4);
+  --accent: #6366f1;
+  --accent-bright: #818cf8;
+  --accent-glow: rgba(99,102,241,0.3);
+  --success: #10d9a0;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --discord: #5865f2;
+  --text-primary: #f0f2ff;
+  --text-secondary: #8b93b8;
+  --text-muted: #4a5172;
+  --premium: #f59e0b;
+  --pro: #a855f7;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-secondary); }
+::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
+
+/* ===== NOISE OVERLAY ===== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.4;
+}
+
+/* ===== TYPOGRAPHY ===== */
+.font-display { font-family: 'Syne', sans-serif; }
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+
+/* ===== LAYOUT ===== */
+.app-wrapper { display: flex; min-height: 100vh; }
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: 260px;
+  min-height: 100vh;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  z-index: 100;
+  transition: transform 0.3s ease;
+}
+
+.sidebar-logo {
+  padding: 24px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--pro));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.logo-text {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #f0f2ff, var(--accent-bright));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.logo-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  background: var(--accent);
+  color: white;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: auto;
+  letter-spacing: 1px;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 16px 12px;
+  overflow-y: auto;
+}
+
+.nav-section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  padding: 8px 8px 4px;
+  margin-top: 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  position: relative;
+  margin-bottom: 2px;
+  border: 1px solid transparent;
+}
+
+.nav-item:hover {
+  background: rgba(99,102,241,0.08);
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+.nav-item.active {
+  background: rgba(99,102,241,0.12);
+  color: var(--accent-bright);
+  border-color: rgba(99,102,241,0.25);
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  transform: translateY(-50%);
+  width: 3px; height: 60%;
+  background: var(--accent);
+  border-radius: 0 2px 2px 0;
+}
+
+.nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--danger);
+  color: white;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  padding: 1px 6px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+}
+
+.nav-badge.success { background: var(--success); }
+.nav-badge.warning { background: var(--warning); }
+.nav-badge.accent { background: var(--accent); }
+
+.sidebar-user {
+  padding: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.sidebar-user:hover { background: rgba(99,102,241,0.06); }
+
+.user-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--pro));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  border: 2px solid var(--border-hover);
+  position: relative;
+}
+
+.user-avatar-status {
+  position: absolute;
+  bottom: 1px; right: 1px;
+  width: 9px; height: 9px;
+  background: var(--success);
+  border: 2px solid var(--bg-secondary);
+  border-radius: 50%;
+}
+
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-plan {
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--premium);
+}
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+  flex: 1;
+  margin-left: 260px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ===== TOPBAR ===== */
+.topbar {
+  height: 64px;
+  background: rgba(6,8,16,0.8);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 90;
+}
+
+.topbar-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  flex: 1;
+}
+
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  width: 240px;
+  transition: border-color 0.2s;
+}
+
+.topbar-search:focus-within { border-color: var(--accent); }
+
+.topbar-search input {
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: inherit;
+  width: 100%;
+}
+
+.topbar-search input::placeholder { color: var(--text-muted); }
+
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+.topbar-btn {
+  width: 36px; height: 36px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  transition: all 0.2s;
+  position: relative;
+  color: var(--text-secondary);
+}
+
+.topbar-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+  background: rgba(99,102,241,0.1);
+}
+
+.notif-dot {
+  position: absolute;
+  top: 6px; right: 6px;
+  width: 7px; height: 7px;
+  background: var(--danger);
+  border-radius: 50%;
+  border: 1.5px solid var(--bg-primary);
+}
+
+/* ===== PAGE CONTENT ===== */
+.page-content {
+  flex: 1;
+  padding: 28px;
+  overflow-y: auto;
+}
+
+.page { display: none; animation: fadeIn 0.3s ease; }
+.page.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== GRID LAYOUTS ===== */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.card:hover {
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(99,102,241,0.1);
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(99,102,241,0.4), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.card:hover::before { opacity: 1; }
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.card-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  margin-top: 2px;
+}
+
+/* ===== STAT CARDS ===== */
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.25s;
+}
+
+.stat-card:hover {
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(99,102,241,0.1);
+}
+
+.stat-glow {
+  position: absolute;
+  top: -20px; right: -20px;
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  opacity: 0.15;
+  filter: blur(20px);
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.stat-value {
+  font-family: 'Syne', sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.stat-change {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-change.up { color: var(--success); }
+.stat-change.down { color: var(--danger); }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+  box-shadow: 0 4px 15px rgba(99,102,241,0.3);
+}
+
+.btn-primary:hover {
+  background: var(--accent-bright);
+  box-shadow: 0 4px 25px rgba(99,102,241,0.5);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+
+.btn-discord {
+  background: var(--discord);
+  color: white;
+  border-color: var(--discord);
+  box-shadow: 0 4px 15px rgba(88,101,242,0.4);
+}
+
+.btn-discord:hover {
+  background: #6e79ff;
+  box-shadow: 0 4px 25px rgba(88,101,242,0.6);
+  transform: translateY(-1px);
+}
+
+.btn-danger {
+  background: rgba(239,68,68,0.1);
+  color: var(--danger);
+  border-color: rgba(239,68,68,0.3);
+}
+
+.btn-danger:hover {
+  background: rgba(239,68,68,0.2);
+  border-color: var(--danger);
+}
+
+.btn-success {
+  background: rgba(16,217,160,0.1);
+  color: var(--success);
+  border-color: rgba(16,217,160,0.3);
+}
+
+.btn-success:hover {
+  background: rgba(16,217,160,0.2);
+  border-color: var(--success);
+}
+
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-lg { padding: 13px 28px; font-size: 15px; }
+.btn-xl { padding: 16px 36px; font-size: 16px; border-radius: 12px; }
+
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ===== BADGES ===== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+.badge-online { background: rgba(16,217,160,0.15); color: var(--success); border: 1px solid rgba(16,217,160,0.3); }
+.badge-offline { background: rgba(107,114,128,0.15); color: #6b7280; border: 1px solid rgba(107,114,128,0.3); }
+.badge-warning { background: rgba(245,158,11,0.15); color: var(--warning); border: 1px solid rgba(245,158,11,0.3); }
+.badge-danger { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+.badge-accent { background: rgba(99,102,241,0.15); color: var(--accent-bright); border: 1px solid rgba(99,102,241,0.3); }
+.badge-premium { background: rgba(245,158,11,0.15); color: var(--premium); border: 1px solid rgba(245,158,11,0.3); }
+.badge-pro { background: rgba(168,85,247,0.15); color: var(--pro); border: 1px solid rgba(168,85,247,0.3); }
+.badge-free { background: rgba(139,147,184,0.1); color: var(--text-secondary); border: 1px solid var(--border); }
+
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+/* ===== FORMS ===== */
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.1);
+}
+
+.form-textarea { resize: vertical; min-height: 100px; }
+.form-select { cursor: pointer; }
+.form-select option { background: var(--bg-elevated); }
+
+/* ===== TOGGLE ===== */
+.toggle {
+  width: 44px; height: 24px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.toggle.on { background: var(--accent); border-color: var(--accent); }
+
+.toggle-thumb {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 16px; height: 16px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.toggle.on .toggle-thumb { transform: translateX(20px); }
+
+/* ===== TABLES ===== */
+.table-wrap {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+table { width: 100%; border-collapse: collapse; }
+
+thead th {
+  background: var(--bg-elevated);
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border-bottom: 1px solid var(--border);
+}
+
+tbody td {
+  padding: 14px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(99,102,241,0.05);
+  vertical-align: middle;
+}
+
+tbody tr:last-child td { border-bottom: none; }
+
+tbody tr { transition: background 0.2s; }
+tbody tr:hover { background: rgba(99,102,241,0.04); }
+
+/* ===== PROGRESS BAR ===== */
+.progress-wrap {
+  background: var(--bg-elevated);
+  border-radius: 4px;
+  height: 6px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.6s ease;
+}
+
+/* ===== CHART BARS ===== */
+.chart-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 120px;
+  padding: 8px 0;
+}
+
+.chart-bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+
+.chart-bar {
+  background: linear-gradient(180deg, var(--accent), rgba(99,102,241,0.3));
+  border-radius: 4px 4px 0 0;
+  width: 100%;
+  transition: height 0.6s ease;
+  position: relative;
+}
+
+.chart-bar:hover { background: linear-gradient(180deg, var(--accent-bright), rgba(99,102,241,0.5)); }
+.chart-label { font-size: 10px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+/* ===== MODALS ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-hover);
+  border-radius: 16px;
+  width: 90%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+  transform: translateY(20px);
+  transition: transform 0.3s;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 100px rgba(99,102,241,0.05);
+}
+
+.modal-overlay.open .modal { transform: translateY(0); }
+
+.modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; }
+.modal-close { font-size: 20px; cursor: pointer; color: var(--text-muted); transition: color 0.2s; }
+.modal-close:hover { color: var(--text-primary); }
+.modal-body { padding: 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+
+/* ===== NOTIFICATIONS ===== */
+.notif-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 320px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hover);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+  z-index: 200;
+  display: none;
+  overflow: hidden;
+}
+
+.notif-list.open { display: block; }
+.notif-list-header { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+.notif-item { padding: 12px 16px; border-bottom: 1px solid var(--border); transition: background 0.2s; cursor: pointer; }
+.notif-item:hover { background: rgba(99,102,241,0.06); }
+.notif-item:last-child { border-bottom: none; }
+.notif-item-title { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+.notif-item-desc { font-size: 11px; color: var(--text-muted); }
+.notif-item-time { font-size: 10px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-top: 4px; }
+.notif-dot-new { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; margin-left: auto; flex-shrink: 0; }
+
+/* ===== TOAST ===== */
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 600; display: flex; flex-direction: column; gap: 8px; }
+
+.toast {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hover);
+  border-radius: 10px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  animation: slideIn 0.3s ease;
+  min-width: 280px;
+  cursor: pointer;
+}
+
+.toast.success { border-left: 3px solid var(--success); }
+.toast.error { border-left: 3px solid var(--danger); }
+.toast.warning { border-left: 3px solid var(--warning); }
+.toast.info { border-left: 3px solid var(--accent); }
+
+@keyframes slideIn {
+  from { transform: translateX(100px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* ===== LANDING PAGE ===== */
+#page-landing {
+  min-height: 100vh;
+  background: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+}
+
+.landing-nav {
+  display: flex;
+  align-items: center;
+  padding: 20px 60px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(6,8,16,0.9);
+  backdrop-filter: blur(20px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.landing-nav-logo { display: flex; align-items: center; gap: 12px; }
+
+.landing-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-left: 40px;
+}
+
+.landing-nav-links a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 14px;
+  transition: color 0.2s;
+  cursor: pointer;
+}
+
+.landing-nav-links a:hover { color: var(--text-primary); }
+
+.landing-nav-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+
+.hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 40px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(99,102,241,0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 80% 60%, rgba(168,85,247,0.07) 0%, transparent 60%);
+}
+
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse at center, black 40%, transparent 80%);
+}
+
+.hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(99,102,241,0.1);
+  border: 1px solid rgba(99,102,241,0.3);
+  border-radius: 20px;
+  padding: 6px 16px;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent-bright);
+  margin-bottom: 28px;
+  position: relative;
+}
+
+.hero-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(42px, 7vw, 80px);
+  font-weight: 800;
+  line-height: 1.05;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.hero-title-grad {
+  background: linear-gradient(135deg, #f0f2ff 0%, var(--accent-bright) 50%, var(--pro) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-subtitle {
+  font-size: 18px;
+  color: var(--text-secondary);
+  max-width: 520px;
+  line-height: 1.7;
+  margin-bottom: 40px;
+  position: relative;
+}
+
+.hero-actions { display: flex; gap: 16px; align-items: center; position: relative; }
+
+.hero-stats {
+  display: flex;
+  gap: 48px;
+  margin-top: 72px;
+  position: relative;
+}
+
+.hero-stat { text-align: center; }
+.hero-stat-val { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--text-primary); }
+.hero-stat-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+
+.features-section {
+  padding: 80px 60px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+}
+
+.section-header { text-align: center; margin-bottom: 48px; }
+.section-tag { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 12px; }
+.section-title { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; margin-bottom: 12px; }
+.section-desc { color: var(--text-secondary); font-size: 16px; max-width: 500px; margin: 0 auto; line-height: 1.7; }
+
+.feature-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  transition: all 0.3s;
+}
+
+.feature-card:hover {
+  border-color: var(--border-hover);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(99,102,241,0.12);
+}
+
+.feature-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  margin-bottom: 16px;
+}
+
+.feature-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+.feature-desc { color: var(--text-secondary); font-size: 14px; line-height: 1.6; }
+
+.pricing-section { padding: 80px 60px; }
+
+.pricing-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  position: relative;
+  transition: all 0.3s;
+}
+
+.pricing-card.featured {
+  border-color: var(--accent);
+  box-shadow: 0 0 40px rgba(99,102,241,0.15);
+}
+
+.pricing-card.pro {
+  border-color: var(--pro);
+  box-shadow: 0 0 40px rgba(168,85,247,0.1);
+}
+
+.pricing-popular {
+  position: absolute;
+  top: -12px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: white;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  padding: 4px 16px;
+  border-radius: 20px;
+  letter-spacing: 1px;
+}
+
+.pricing-plan { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+.pricing-price { font-family: 'Syne', sans-serif; font-size: 42px; font-weight: 800; margin-bottom: 4px; }
+.pricing-period { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+
+.pricing-features { list-style: none; margin-bottom: 28px; }
+.pricing-features li {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; color: var(--text-secondary);
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(99,102,241,0.05);
+}
+.pricing-features li:last-child { border-bottom: none; }
+.pricing-features li .check { color: var(--success); }
+.pricing-features li .cross { color: var(--text-muted); }
+
+/* ===== PAGE SECTIONS ===== */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.page-header-left h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.page-header-left p { font-size: 13px; color: var(--text-secondary); }
+
+/* ===== BOT CARDS ===== */
+.bot-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  transition: all 0.25s;
+  position: relative;
+}
+
+.bot-card:hover {
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(99,102,241,0.1);
+}
+
+.bot-avatar {
+  width: 52px; height: 52px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  margin-bottom: 12px;
+  position: relative;
+}
+
+.bot-status-dot {
+  position: absolute;
+  bottom: 2px; right: 2px;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-card);
+}
+
+.bot-status-dot.online { background: var(--success); }
+.bot-status-dot.offline { background: #4a5172; }
+
+.bot-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+.bot-type { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 12px; }
+
+.bot-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.bot-stat {
+  background: var(--bg-elevated);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.bot-stat-label { font-size: 10px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; text-transform: uppercase; }
+.bot-stat-value { font-size: 16px; font-weight: 700; font-family: 'Syne', sans-serif; }
+
+.bot-actions { display: flex; gap: 8px; }
+
+/* ===== SERVER CARDS ===== */
+.server-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: all 0.25s;
+}
+
+.server-card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(99,102,241,0.1); }
+
+.server-banner {
+  height: 80px;
+  background: linear-gradient(135deg, var(--accent), var(--pro));
+  position: relative;
+}
+
+.server-info { padding: 16px; }
+
+.server-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  border: 3px solid var(--bg-card);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  position: absolute;
+  bottom: -24px;
+  left: 16px;
+}
+
+.server-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; margin-top: 28px; margin-bottom: 4px; }
+.server-members { font-size: 12px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+/* ===== LOG ENTRIES ===== */
+.log-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(99,102,241,0.05);
+  font-size: 13px;
+}
+
+.log-entry:last-child { border-bottom: none; }
+
+.log-icon {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.log-content { flex: 1; }
+.log-action { font-weight: 600; margin-bottom: 2px; }
+.log-desc { color: var(--text-secondary); font-size: 12px; }
+.log-time { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+
+/* ===== AI GENERATOR ===== */
+.ai-type-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.ai-type-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.ai-type-card:hover, .ai-type-card.selected {
+  border-color: var(--accent);
+  background: rgba(99,102,241,0.1);
+}
+
+.ai-type-card.selected { box-shadow: 0 0 0 1px var(--accent); }
+
+.ai-type-icon { font-size: 28px; margin-bottom: 8px; }
+.ai-type-name { font-size: 13px; font-weight: 600; }
+.ai-type-desc { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+/* ===== CODE BLOCK ===== */
+.code-block {
+  background: #0a0c14;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.code-dots { display: flex; gap: 6px; }
+.code-dot { width: 10px; height: 10px; border-radius: 50%; }
+.code-dot:nth-child(1) { background: #ef4444; }
+.code-dot:nth-child(2) { background: #f59e0b; }
+.code-dot:nth-child(3) { background: #10d9a0; }
+
+.code-filename { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); }
+.code-copy-btn { font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--accent); cursor: pointer; }
+
+.code-body {
+  padding: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  overflow-x: auto;
+  white-space: pre;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+/* SYNTAX HIGHLIGHTS */
+.kw { color: #c792ea; }
+.fn { color: #82aaff; }
+.str { color: #c3e88d; }
+.num { color: #f78c6c; }
+.cmt { color: #546e7a; font-style: italic; }
+.dec { color: #ffcb6b; }
+
+/* ===== PLAN LIMITS ===== */
+.plan-limit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.plan-limit:last-child { border-bottom: none; }
+.plan-limit-label { font-size: 13px; color: var(--text-secondary); }
+.plan-limit-value { font-size: 13px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+
+/* ===== TICKET CARDS ===== */
+.ticket-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 10px;
+}
+
+.ticket-card:hover { border-color: var(--border-hover); }
+.ticket-subject { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.ticket-preview { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ticket-meta { display: flex; gap: 10px; align-items: center; }
+
+/* ===== ACTIVITY FEED ===== */
+.activity-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(99,102,241,0.06);
+}
+
+.activity-item:last-child { border-bottom: none; }
+
+.activity-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-top: 5px;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px var(--accent-glow);
+}
+
+.activity-text { font-size: 13px; line-height: 1.5; }
+.activity-time { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-top: 3px; }
+
+/* ===== ADMIN PANEL ===== */
+.admin-stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1024px) {
+  .sidebar { transform: translateX(-100%); }
+  .main-content { margin-left: 0; }
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .admin-stat-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .landing-nav { padding: 16px 24px; }
+  .landing-nav-links { display: none; }
+  .features-section, .pricing-section { padding: 60px 24px; }
+  .hero { padding: 60px 24px; }
+}
+
+/* ===== GLOW EFFECTS ===== */
+.glow-accent { box-shadow: 0 0 20px var(--accent-glow); }
+.glow-success { box-shadow: 0 0 20px rgba(16,217,160,0.2); }
+.glow-pro { box-shadow: 0 0 20px rgba(168,85,247,0.2); }
+
+/* ===== UTIL ===== */
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+.mb-4 { margin-bottom: 16px; }
+.mb-6 { margin-bottom: 24px; }
+.mb-8 { margin-bottom: 32px; }
+.mt-4 { margin-top: 16px; }
+.text-success { color: var(--success); }
+.text-danger { color: var(--danger); }
+.text-warning { color: var(--warning); }
+.text-muted { color: var(--text-muted); }
+.text-secondary { color: var(--text-secondary); }
+.text-sm { font-size: 12px; }
+.text-xs { font-size: 11px; }
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+.w-full { width: 100%; }
+.relative { position: relative; }
+
+/* ===== STEP INDICATOR ===== */
+.steps { display: flex; gap: 0; margin-bottom: 32px; }
+.step { display: flex; align-items: center; gap: 8px; flex: 1; }
+.step-num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  flex-shrink: 0;
+}
+.step.active .step-num { background: var(--accent); border-color: var(--accent); }
+.step.done .step-num { background: var(--success); border-color: var(--success); }
+.step-label { font-size: 12px; color: var(--text-muted); }
+.step.active .step-label { color: var(--text-primary); }
+.step-line { flex: 1; height: 1px; background: var(--border); }
+.step.done .step-line { background: var(--success); }
+
+/* ===== MONITORING ===== */
+.monitor-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(99,102,241,0.05);
+}
+.monitor-row:last-child { border-bottom: none; }
+.monitor-label { font-size: 13px; color: var(--text-secondary); width: 100px; flex-shrink: 0; }
+.monitor-bar-wrap { flex: 1; height: 6px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; }
+.monitor-bar { height: 100%; border-radius: 3px; }
+.monitor-val { font-size: 12px; font-family: 'JetBrains Mono', monospace; color: var(--text-muted); width: 40px; text-align: right; }
+
+/* ===== LOADING ===== */
+.loading-spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-elevated) 0%, rgba(99,102,241,0.05) 50%, var(--bg-elevated) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 6px;
+}
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ===== COMMAND LIST ===== */
+.command-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--bg-elevated);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  transition: all 0.2s;
+}
+.command-row:hover { background: rgba(99,102,241,0.08); }
+.command-name { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--accent-bright); }
+.command-desc { font-size: 12px; color: var(--text-muted); flex: 1; }
+.command-perm { font-size: 10px; font-family: 'JetBrains Mono', monospace; }
+
+/* ===== TOKEN INPUT ===== */
+.token-input-wrap { position: relative; }
+.token-input-wrap .form-input { padding-right: 80px; font-family: 'JetBrains Mono', monospace; }
+.token-verify-btn {
+  position: absolute;
+  right: 8px; top: 50%;
+  transform: translateY(-50%);
+  padding: 4px 10px;
+  background: var(--accent);
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-size: 11px;
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ===== STATUS PAGE ===== */
+.status-service {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.status-service:last-child { border-bottom: none; }
+.status-service-name { font-size: 14px; font-weight: 500; }
+.status-bar-mini { display: flex; gap: 2px; align-items: flex-end; }
+.status-bar-mini span { width: 8px; border-radius: 1px; }
+
+/* ===== INVITE MODAL ===== */
+.scope-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-secondary);
+  margin: 3px;
+}
+
+/* HIGHLIGHTED SECTIONS */
+.highlight-box {
+  background: rgba(99,102,241,0.05);
+  border: 1px solid rgba(99,102,241,0.2);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+</style>
+</head>
+<body>
+
+<!-- LANDING PAGE -->
+<div id="page-landing" class="page active">
+  <nav class="landing-nav">
+    <div class="landing-nav-logo">
+      <div class="logo-icon">⚡</div>
+      <span class="logo-text">DevCore</span>
+    </div>
+    <div class="landing-nav-links">
+      <a onclick="scrollToSection('features')">Fonctionnalités</a>
+      <a onclick="scrollToSection('pricing')">Tarifs</a>
+      <a onclick="scrollToSection('docs')">Documentation</a>
+      <a onclick="scrollToSection('status')">Statut</a>
+    </div>
+    <div class="landing-nav-actions">
+      <button class="btn btn-secondary btn-sm" onclick="showPage('dashboard')">Demo</button>
+      <button class="btn btn-discord btn-sm" onclick="loginWithDiscord()">
+        <span>⚑</span> Se connecter avec Discord
+      </button>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-tag">
+      <span class="dot" style="background:var(--success)"></span>
+      Plateforme v2.4.0 — Stable
+    </div>
+    <h1 class="hero-title">
+      La plateforme<br>
+      <span class="hero-title-grad">Discord SaaS</span><br>
+      de référence
+    </h1>
+    <p class="hero-subtitle">
+      Générez, déployez et gérez vos bots Discord avec une puissance IA. Hébergement inclus, dashboard professionnel, et API complète.
+    </p>
+    <div class="hero-actions">
+      <button class="btn btn-discord btn-xl" onclick="loginWithDiscord()">
+        <span>⚑</span> Démarrer avec Discord
+      </button>
+      <button class="btn btn-secondary btn-xl" onclick="showPage('dashboard')">
+        Voir la démo →
+      </button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-val" id="count-bots">12,847</div>
+        <div class="hero-stat-label">Bots déployés</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-val" id="count-users">4,231</div>
+        <div class="hero-stat-label">Développeurs</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-val">99.9%</div>
+        <div class="hero-stat-label">Uptime garanti</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-val" id="count-servers">89K+</div>
+        <div class="hero-stat-label">Serveurs gérés</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="features-section" id="features">
+    <div class="section-header">
+      <div class="section-tag">// Features</div>
+      <h2 class="section-title">Tout ce dont vous avez besoin</h2>
+      <p class="section-desc">Un écosystème complet pour construire, déployer et monétiser vos bots Discord.</p>
+    </div>
+    <div class="grid-3" style="max-width: 1100px; margin: 0 auto;">
+      <div class="feature-card">
+        <div class="feature-icon" style="background: rgba(88,101,242,0.15);">⚑</div>
+        <div class="feature-title">OAuth2 Discord Réel</div>
+        <div class="feature-desc">Authentification complète avec récupération de vos serveurs, bots et données Discord réelles via l'API officielle.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background: rgba(99,102,241,0.15);">🤖</div>
+        <div class="feature-title">Génération IA Avancée</div>
+        <div class="feature-desc">Générez des bots Discord complets avec des dizaines de commandes, événements, et systèmes de permissions via notre IA.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background: rgba(16,217,160,0.15);">🌐</div>
+        <div class="feature-title">Hébergement Intégré</div>
+        <div class="feature-desc">Hébergez vos bots directement sur notre infrastructure. Monitoring en temps réel, redémarrage automatique, logs live.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background: rgba(245,158,11,0.15);">🔑</div>
+        <div class="feature-title">Import par Token</div>
+        <div class="feature-desc">Collez simplement le token de votre bot existant pour l'importer, l'héberger et le gérer via notre dashboard.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background: rgba(168,85,247,0.15);">📊</div>
+        <div class="feature-title">Analytics Avancés</div>
+        <div class="feature-desc">Graphiques détaillés, historique d'utilisation, statistiques par commande, et rapports exportables en JSON.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background: rgba(239,68,68,0.15);">🛡️</div>
+        <div class="feature-title">Sécurité Enterprise</div>
+        <div class="feature-desc">Rate limiting, protection CSRF/XSS, chiffrement des tokens, logs d'audit, et système de permissions par rôle.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pricing-section" id="pricing">
+    <div class="section-header">
+      <div class="section-tag">// Plans</div>
+      <h2 class="section-title">Choisissez votre plan</h2>
+      <p class="section-desc">Démarrez gratuitement, scalez quand vous en avez besoin.</p>
+    </div>
+    <div class="grid-3" style="max-width: 900px; margin: 0 auto;">
+      <div class="pricing-card">
+        <div class="pricing-plan">FREE</div>
+        <div class="pricing-price">0€</div>
+        <div class="pricing-period">/mois — Toujours gratuit</div>
+        <ul class="pricing-features">
+          <li><span class="check">✓</span> 2 bots maximum</li>
+          <li><span class="check">✓</span> 1 serveur Discord</li>
+          <li><span class="check">✓</span> 10 commandes/bot</li>
+          <li><span class="check">✓</span> 5 générations IA/mois</li>
+          <li><span class="cross">✗</span> Hébergement</li>
+          <li><span class="cross">✗</span> API Access</li>
+          <li><span class="cross">✗</span> Support prioritaire</li>
+        </ul>
+        <button class="btn btn-secondary w-full" onclick="handlePlan('free')">Commencer gratuitement</button>
+      </div>
+      <div class="pricing-card featured">
+        <div class="pricing-popular">POPULAIRE</div>
+        <div class="pricing-plan" style="color:var(--accent)">PREMIUM</div>
+        <div class="pricing-price" style="background: linear-gradient(135deg, var(--accent), var(--accent-bright)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">9.99€</div>
+        <div class="pricing-period">/mois</div>
+        <ul class="pricing-features">
+          <li><span class="check">✓</span> 10 bots maximum</li>
+          <li><span class="check">✓</span> 5 serveurs Discord</li>
+          <li><span class="check">✓</span> Commandes illimitées</li>
+          <li><span class="check">✓</span> 50 générations IA/mois</li>
+          <li><span class="check">✓</span> Hébergement 3 bots</li>
+          <li><span class="check">✓</span> Accès API</li>
+          <li><span class="cross">✗</span> Analytics avancés</li>
+        </ul>
+        <button class="btn btn-primary w-full" onclick="handlePlan('premium')">Passer Premium</button>
+      </div>
+      <div class="pricing-card pro">
+        <div class="pricing-plan" style="color:var(--pro)">PRO</div>
+        <div class="pricing-price" style="background: linear-gradient(135deg, var(--pro), #d946ef); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">24.99€</div>
+        <div class="pricing-period">/mois</div>
+        <ul class="pricing-features">
+          <li><span class="check">✓</span> Bots illimités</li>
+          <li><span class="check">✓</span> Serveurs illimités</li>
+          <li><span class="check">✓</span> IA illimitée</li>
+          <li><span class="check">✓</span> Hébergement illimité</li>
+          <li><span class="check">✓</span> API + Webhooks</li>
+          <li><span class="check">✓</span> Analytics avancés</li>
+          <li><span class="check">✓</span> Support 24/7</li>
+        </ul>
+        <button class="btn w-full" style="background: linear-gradient(135deg, var(--pro), #d946ef); color: white; box-shadow: 0 4px 15px rgba(168,85,247,0.4);" onclick="handlePlan('pro')">Passer Pro</button>
+      </div>
+    </div>
+  </section>
+
+  <footer style="background: var(--bg-secondary); border-top: 1px solid var(--border); padding: 40px 60px; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+        <div class="logo-icon" style="width:28px;height:28px;font-size:14px;">⚡</div>
+        <span class="logo-text">DevCore</span>
+      </div>
+      <div class="text-muted text-sm">© 2026 DevCore — Plateforme Discord SaaS</div>
+    </div>
+    <div style="display:flex; gap:24px;">
+      <a href="#" class="text-secondary text-sm" style="text-decoration:none;" onclick="showPage('status')">Statut système</a>
+      <a href="#" class="text-secondary text-sm" style="text-decoration:none;">CGU</a>
+      <a href="#" class="text-secondary text-sm" style="text-decoration:none;">Confidentialité</a>
+      <a href="#" class="text-secondary text-sm" style="text-decoration:none;" onclick="showPage('docs')">API Docs</a>
+    </div>
+  </footer>
+</div>
+
+<!-- ===== APP SHELL (logged in) ===== -->
+<div id="page-app" style="display:none;" class="app-wrapper">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">⚡</div>
+      <span class="logo-text">DevCore</span>
+      <span class="logo-badge">v2.4</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Principal</div>
+      <div class="nav-item active" onclick="navTo('dashboard', this)">
+        <span class="nav-icon">⊞</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="navTo('bots', this)">
+        <span class="nav-icon">🤖</span> Mes Bots
+        <span class="nav-badge accent">3</span>
+      </div>
+      <div class="nav-item" onclick="navTo('servers', this)">
+        <span class="nav-icon">🌐</span> Mes Serveurs
+      </div>
+      <div class="nav-item" onclick="navTo('generator', this)">
+        <span class="nav-icon">✦</span> Générateur IA
+        <span class="nav-badge warning">NEW</span>
+      </div>
+      <div class="nav-item" onclick="navTo('hosting', this)">
+        <span class="nav-icon">☁</span> Hébergement
+      </div>
+
+      <div class="nav-section-label">Gestion</div>
+      <div class="nav-item" onclick="navTo('commands', this)">
+        <span class="nav-icon">/</span> Commandes
+      </div>
+      <div class="nav-item" onclick="navTo('tickets', this)">
+        <span class="nav-icon">🎫</span> Tickets
+        <span class="nav-badge">2</span>
+      </div>
+      <div class="nav-item" onclick="navTo('logs', this)">
+        <span class="nav-icon">📋</span> Logs
+      </div>
+      <div class="nav-item" onclick="navTo('analytics', this)">
+        <span class="nav-icon">📊</span> Analytics
+      </div>
+
+      <div class="nav-section-label">Compte</div>
+      <div class="nav-item" onclick="navTo('subscription', this)">
+        <span class="nav-icon">💎</span> Abonnement
+      </div>
+      <div class="nav-item" onclick="navTo('apikeys', this)">
+        <span class="nav-icon">🔑</span> Clés API
+      </div>
+      <div class="nav-item" onclick="navTo('settings', this)">
+        <span class="nav-icon">⚙</span> Paramètres
+      </div>
+
+      <div class="nav-section-label">Admin</div>
+      <div class="nav-item" onclick="navTo('admin', this)">
+        <span class="nav-icon">🛡</span> Panel Admin
+        <span class="nav-badge">!</span>
+      </div>
+      <div class="nav-item" onclick="navTo('status', this)">
+        <span class="nav-icon">◉</span> Statut Système
+      </div>
+    </nav>
+
+    <div class="sidebar-user" onclick="navTo('settings', null)">
+      <div class="user-avatar" id="sidebar-avatar">
+        DC
+        <div class="user-avatar-status"></div>
+      </div>
+      <div class="user-info">
+        <div class="user-name" id="sidebar-username">Chargement...</div>
+        <div class="user-plan">✦ PREMIUM</div>
+      </div>
+      <span style="color:var(--text-muted); font-size:16px;">›</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-search">
+        <span style="color:var(--text-muted)">⌕</span>
+        <input type="text" placeholder="Rechercher..." id="global-search">
+      </div>
+      <div class="topbar-actions">
+        <div class="topbar-btn relative" onclick="toggleNotifs()" id="notif-btn">
+          🔔
+          <div class="notif-dot"></div>
+          <div class="notif-list" id="notif-list">
+            <div class="notif-list-header">
+              Notifications
+              <span style="font-size:11px; color:var(--accent); cursor:pointer; font-family:'JetBrains Mono'">Tout lire</span>
+            </div>
+            <div class="notif-item" style="display:flex; align-items:flex-start; gap:8px;">
+              <span style="font-size:18px;">🤖</span>
+              <div style="flex:1;">
+                <div class="notif-item-title">Bot MusicPro démarré</div>
+                <div class="notif-item-desc">Votre bot est en ligne sur 3 serveurs</div>
+                <div class="notif-item-time">Il y a 5 min</div>
+              </div>
+              <div class="notif-dot-new"></div>
+            </div>
+            <div class="notif-item" style="display:flex; align-items:flex-start; gap:8px;">
+              <span style="font-size:18px;">💳</span>
+              <div style="flex:1;">
+                <div class="notif-item-title">Paiement confirmé</div>
+                <div class="notif-item-desc">Plan Premium activé jusqu'au 17/03/2026</div>
+                <div class="notif-item-time">Il y a 2h</div>
+              </div>
+              <div class="notif-dot-new"></div>
+            </div>
+            <div class="notif-item" style="display:flex; align-items:flex-start; gap:8px;">
+              <span style="font-size:18px;">🎫</span>
+              <div style="flex:1;">
+                <div class="notif-item-title">Ticket #1042 répondu</div>
+                <div class="notif-item-desc">Support a répondu à votre demande</div>
+                <div class="notif-item-time">Hier 14:32</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="topbar-btn" onclick="toggleTheme()" title="Thème">☀</div>
+        <button class="btn btn-danger btn-sm" onclick="logout()">Déconnexion</button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- ======= DASHBOARD ======= -->
+      <section id="sec-dashboard" class="page active">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Vue d'ensemble</h1>
+            <p>Bienvenue, <span id="welcome-user" style="color:var(--accent-bright)">DiscordUser</span> · Dernière connexion il y a 2 min</p>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-secondary btn-sm" onclick="refreshDashboard()">↻ Actualiser</button>
+            <button class="btn btn-primary btn-sm" onclick="navTo('generator', null)">+ Créer un Bot</button>
+          </div>
+        </div>
+
+        <!-- STATS ROW -->
+        <div class="grid-4 mb-6">
+          <div class="stat-card">
+            <div class="stat-glow" style="background: var(--accent);"></div>
+            <div class="stat-label">Bots actifs</div>
+            <div class="stat-value" style="color: var(--accent-bright);" id="stat-bots">3</div>
+            <div class="stat-change up">↑ +1 ce mois</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-glow" style="background: var(--success);"></div>
+            <div class="stat-label">Serveurs gérés</div>
+            <div class="stat-value" style="color: var(--success);" id="stat-servers">7</div>
+            <div class="stat-change up">↑ +2 cette semaine</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-glow" style="background: var(--warning);"></div>
+            <div class="stat-label">Commandes/jour</div>
+            <div class="stat-value" style="color: var(--warning);" id="stat-cmds">1,284</div>
+            <div class="stat-change up">↑ +18%</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-glow" style="background: var(--pro);"></div>
+            <div class="stat-label">Uptime moyen</div>
+            <div class="stat-value" style="color: var(--pro);">99.7%</div>
+            <div class="stat-change down">↓ -0.1% vs hier</div>
+          </div>
+        </div>
+
+        <div class="grid-2 mb-6">
+          <!-- ACTIVITY CHART -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Activité — 7 derniers jours</div>
+                <div class="card-subtitle">Commandes exécutées</div>
+              </div>
+              <select class="form-select" style="width:auto;padding:4px 10px;font-size:12px;" onchange="updateChart(this.value)">
+                <option>7 jours</option>
+                <option>30 jours</option>
+                <option>90 jours</option>
+              </select>
+            </div>
+            <div class="chart-wrap" id="activity-chart">
+              <div class="chart-bar-col"><div class="chart-bar" style="height:40%"></div><div class="chart-label">L</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:65%"></div><div class="chart-label">M</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:55%"></div><div class="chart-label">M</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:80%"></div><div class="chart-label">J</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:90%"></div><div class="chart-label">V</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:70%"></div><div class="chart-label">S</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:95%"></div><div class="chart-label">D</div></div>
+            </div>
+          </div>
+
+          <!-- RECENT ACTIVITY -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Activité Récente</div>
+                <div class="card-subtitle">Actions système</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="navTo('logs', null)">Voir logs</button>
+            </div>
+            <div id="activity-feed">
+              <div class="activity-item">
+                <div class="activity-dot"></div>
+                <div>
+                  <div class="activity-text">Bot <strong>MusicPro</strong> démarré avec succès</div>
+                  <div class="activity-time">il y a 5 min</div>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-dot" style="background: var(--success);"></div>
+                <div>
+                  <div class="activity-text">Commande <span class="font-mono" style="color:var(--accent-bright)">/play</span> exécutée — 47 fois</div>
+                  <div class="activity-time">il y a 12 min</div>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-dot" style="background: var(--warning);"></div>
+                <div>
+                  <div class="activity-text">Bot <strong>ModBot</strong> redémarré automatiquement</div>
+                  <div class="activity-time">il y a 34 min</div>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-dot" style="background: var(--pro);"></div>
+                <div>
+                  <div class="activity-text">Serveur <strong>Gaming Hub</strong> synchronisé</div>
+                  <div class="activity-time">il y a 1h</div>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-dot" style="background: var(--success);"></div>
+                <div>
+                  <div class="activity-text">Génération IA complétée — <strong>EcoBot v2</strong></div>
+                  <div class="activity-time">il y a 2h</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <!-- PLAN STATUS -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Plan actuel</div>
+                <div class="card-subtitle">Utilisation des ressources</div>
+              </div>
+              <span class="badge badge-premium">✦ PREMIUM</span>
+            </div>
+            <div class="plan-limit">
+              <div class="plan-limit-label">Bots</div>
+              <div style="display:flex; align-items:center; gap:10px; flex:1; margin-left:16px;">
+                <div class="progress-wrap" style="flex:1;"><div class="progress-bar" style="width:30%; background:var(--accent);"></div></div>
+                <div class="plan-limit-value text-secondary">3 / 10</div>
+              </div>
+            </div>
+            <div class="plan-limit">
+              <div class="plan-limit-label">Serveurs</div>
+              <div style="display:flex; align-items:center; gap:10px; flex:1; margin-left:16px;">
+                <div class="progress-wrap" style="flex:1;"><div class="progress-bar" style="width:70%; background:var(--warning);"></div></div>
+                <div class="plan-limit-value text-secondary">7 / 10</div>
+              </div>
+            </div>
+            <div class="plan-limit">
+              <div class="plan-limit-label">Génération IA</div>
+              <div style="display:flex; align-items:center; gap:10px; flex:1; margin-left:16px;">
+                <div class="progress-wrap" style="flex:1;"><div class="progress-bar" style="width:50%; background:var(--success);"></div></div>
+                <div class="plan-limit-value text-secondary">25 / 50</div>
+              </div>
+            </div>
+            <div class="plan-limit">
+              <div class="plan-limit-label">Hébergement</div>
+              <div style="display:flex; align-items:center; gap:10px; flex:1; margin-left:16px;">
+                <div class="progress-wrap" style="flex:1;"><div class="progress-bar" style="width:33%; background:var(--pro);"></div></div>
+                <div class="plan-limit-value text-secondary">1 / 3</div>
+              </div>
+            </div>
+            <button class="btn btn-secondary w-full mt-4" onclick="navTo('subscription', null)">Gérer l'abonnement</button>
+          </div>
+
+          <!-- BOTS QUICK VIEW -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Mes Bots</div>
+              <button class="btn btn-secondary btn-sm" onclick="navTo('bots', null)">Voir tout</button>
+            </div>
+            <div id="dashboard-bots">
+              <div style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);">
+                <div style="width:32px;height:32px;border-radius:8px;background:rgba(99,102,241,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;">🎵</div>
+                <div style="flex:1;">
+                  <div style="font-size:13px;font-weight:600;">MusicPro</div>
+                  <div style="font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono'">Type: Musique</div>
+                </div>
+                <span class="badge badge-online"><span class="dot"></span>Online</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);">
+                <div style="width:32px;height:32px;border-radius:8px;background:rgba(239,68,68,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;">🛡</div>
+                <div style="flex:1;">
+                  <div style="font-size:13px;font-weight:600;">ModBot</div>
+                  <div style="font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono'">Type: Modération</div>
+                </div>
+                <span class="badge badge-online"><span class="dot"></span>Online</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px; padding:8px 0;">
+                <div style="width:32px;height:32px;border-radius:8px;background:rgba(16,217,160,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;">🌱</div>
+                <div style="flex:1;">
+                  <div style="font-size:13px;font-weight:600;">EcoBot</div>
+                  <div style="font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono'">Type: Économie</div>
+                </div>
+                <span class="badge badge-offline">Offline</span>
+              </div>
+            </div>
+            <button class="btn btn-primary w-full mt-4" onclick="openModal('modal-add-bot')">+ Ajouter un Bot</button>
+          </div>
+
+          <!-- QUICK ACTIONS -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Actions Rapides</div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <button class="btn btn-secondary w-full" style="justify-content:flex-start;" onclick="navTo('generator', null)">
+                <span>✦</span> Générer un Bot IA
+              </button>
+              <button class="btn btn-secondary w-full" style="justify-content:flex-start;" onclick="openModal('modal-add-bot')">
+                <span>🔑</span> Importer par Token
+              </button>
+              <button class="btn btn-secondary w-full" style="justify-content:flex-start;" onclick="openModal('modal-create-server')">
+                <span>🌐</span> Créer un Serveur
+              </button>
+              <button class="btn btn-secondary w-full" style="justify-content:flex-start;" onclick="navTo('tickets', null)">
+                <span>🎫</span> Ouvrir un Ticket
+              </button>
+              <button class="btn btn-secondary w-full" style="justify-content:flex-start;" onclick="navTo('apikeys', null)">
+                <span>🔑</span> Générer une clé API
+              </button>
+              <button class="btn btn-secondary w-full" style="justify-content:flex-start;" onclick="exportData()">
+                <span>⤓</span> Exporter mes données
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= BOTS ======= -->
+      <section id="sec-bots" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Mes Bots Discord</h1>
+            <p>Gérez et surveillez vos bots en temps réel</p>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-secondary btn-sm" onclick="syncBots()">↻ Sync Discord</button>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-bot')">+ Importer Token</button>
+            <button class="btn btn-primary btn-sm" style="background:linear-gradient(135deg,var(--accent),var(--pro))" onclick="navTo('generator',null)">✦ Générer IA</button>
+          </div>
+        </div>
+
+        <div class="grid-auto" id="bots-grid">
+          <!-- Bot 1 -->
+          <div class="bot-card">
+            <div class="bot-avatar" style="background: rgba(99,102,241,0.15);">
+              🎵
+              <div class="bot-status-dot online"></div>
+            </div>
+            <div class="bot-name">MusicPro</div>
+            <div class="bot-type">TYPE: MUSIQUE · PREFIX: !</div>
+            <div class="bot-stats">
+              <div class="bot-stat">
+                <div class="bot-stat-label">Serveurs</div>
+                <div class="bot-stat-value" style="color:var(--accent-bright)">12</div>
+              </div>
+              <div class="bot-stat">
+                <div class="bot-stat-label">Commandes</div>
+                <div class="bot-stat-value" style="color:var(--success)">28</div>
+              </div>
+              <div class="bot-stat">
+                <div class="bot-stat-label">Uptime</div>
+                <div class="bot-stat-value" style="color:var(--success)">99.8%</div>
+              </div>
+              <div class="bot-stat">
+                <div class="bot-stat-label">RAM</div>
+                <div class="bot-stat-value" style="color:var(--warning)">124MB</div>
+              </div>
+            </div>
+            <div class="bot-actions">
+              <button class="btn btn-secondary btn-sm" onclick="openBotPanel('MusicPro')">⚙ Gérer</button>
+              <button class="btn btn-success btn-sm" onclick="restartBot('MusicPro')">↻</button>
+              <button class="btn btn-danger btn-sm" onclick="stopBot('MusicPro')">■</button>
+            </div>
+          </div>
+
+          <!-- Bot 2 -->
+          <div class="bot-card">
+            <div class="bot-avatar" style="background: rgba(239,68,68,0.15);">
+              🛡
+              <div class="bot-status-dot online"></div>
+            </div>
+            <div class="bot-name">ModBot</div>
+            <div class="bot-type">TYPE: MODÉRATION · PREFIX: ?</div>
+            <div class="bot-stats">
+              <div class="bot-stat">
+                <div class="bot-stat-label">Serveurs</div>
+                <div class="bot-stat-value" style="color:var(--accent-bright)">5</div>
+              </div>
+              <div class="bot-stat">
+                <div class="bot-stat-label">Commandes</div>
+                <div class="bot-stat-value" style="color:var(--success)">42</div>
+              </div>
+              <div class="bot-stat">
+                <div class="bot-stat-label">Uptime</div>
+                <div class="bot-stat-value" style="color:var(--success)">98.2%</div>
+              </div>
+              <div class="bot-stat">
+                <div class="bot-stat-label">RAM</div>
+                <div class="bot-stat-value" style="color:var(--success)">87MB</div>
+              </div>
+            </div>
+            <div class="bot-actions">
+              <button class="btn btn-secondary btn-sm" onclick="openBotPanel('ModBot')">⚙ Gérer</button>
+              <button class="btn btn-success btn-sm" onclick="restartBot('ModBot')">↻</button>
+              <button class="btn btn-danger btn-sm" onclick="stopBot('ModBot')">■</button>
+            </div>
+          </div>
+
+          <!-- Bot 3 -->
+          <div class="bot-card">
+            <div class="bot-avatar" style="background: rgba(16,217,160,0.15);">
+              🌱
+              <div class="bot-status-dot offline"></div>
+            </div>
+            <div class="bot-name">EcoBot</div>
+            <div class="bot-type">TYPE: ÉCONOMIE · PREFIX: $</div>
+            <div class="bot-stats">
+              <div class="bot-stat">
+                <div class="bot-stat-label">Serveurs</div>
+                <div class="bot-stat-value" style="color:var(--text-muted)">0</div>
+              </div>
+              <div class="bot-stat">
+                <div class="bot-stat-label">Commandes</div>
+                <div class="bot-stat-value" style="color:var(--success)">35</div>
+              </div>
+              <div class="bot-stat">
+                <div class="bot-stat-label">Uptime</div>
+                <div class="bot-stat-value" style="color:var(--text-muted)">—</div>
+              </div>
+              <div class="bot-stat">
+                <div class="bot-stat-label">RAM</div>
+                <div class="bot-stat-value" style="color:var(--text-muted)">—</div>
+              </div>
+            </div>
+            <div class="bot-actions">
+              <button class="btn btn-secondary btn-sm" onclick="openBotPanel('EcoBot')">⚙ Gérer</button>
+              <button class="btn btn-success btn-sm" onclick="startBot('EcoBot')">▶ Start</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteBot('EcoBot')">🗑</button>
+            </div>
+          </div>
+
+          <!-- ADD NEW -->
+          <div class="bot-card" style="border-style:dashed; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:280px; cursor:pointer; gap:12px;" onclick="openModal('modal-add-bot')">
+            <div style="width:52px;height:52px;border-radius:12px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--text-muted)">+</div>
+            <div style="font-size:14px;font-weight:600;color:var(--text-secondary)">Ajouter un Bot</div>
+            <div style="font-size:12px;color:var(--text-muted);text-align:center;">Importer par token ou générer via IA</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= SERVERS ======= -->
+      <section id="sec-servers" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Serveurs Discord</h1>
+            <p>Vos serveurs synchronisés depuis Discord</p>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-secondary btn-sm" onclick="syncServers()">↻ Sync</button>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modal-create-server')">+ Créer Serveur</button>
+          </div>
+        </div>
+
+        <div class="grid-auto" id="servers-grid">
+          <div class="server-card">
+            <div class="server-banner" style="background: linear-gradient(135deg, #6366f1, #a855f7);">
+              <div class="server-icon">🎮</div>
+            </div>
+            <div class="server-info">
+              <div class="server-name">Gaming Hub</div>
+              <div class="server-members font-mono">👥 2,847 membres · Admin</div>
+              <div style="margin-top:12px; display:flex; gap:8px;">
+                <button class="btn btn-secondary btn-sm" onclick="manageServer('Gaming Hub')">Gérer</button>
+                <button class="btn btn-secondary btn-sm" onclick="addBotToServer('Gaming Hub')">+ Bot</button>
+              </div>
+            </div>
+          </div>
+          <div class="server-card">
+            <div class="server-banner" style="background: linear-gradient(135deg, #10d9a0, #3b82f6);">
+              <div class="server-icon">💻</div>
+            </div>
+            <div class="server-info">
+              <div class="server-name">Dev Community</div>
+              <div class="server-members font-mono">👥 1,234 membres · Admin</div>
+              <div style="margin-top:12px; display:flex; gap:8px;">
+                <button class="btn btn-secondary btn-sm" onclick="manageServer('Dev Community')">Gérer</button>
+                <button class="btn btn-secondary btn-sm" onclick="addBotToServer('Dev Community')">+ Bot</button>
+              </div>
+            </div>
+          </div>
+          <div class="server-card" style="border-style:dashed; cursor:pointer;" onclick="openModal('modal-create-server')">
+            <div style="height:80px; display:flex; align-items:center; justify-content:center; color:var(--text-muted); font-size:32px;">+</div>
+            <div class="server-info" style="text-align:center; color:var(--text-secondary); font-size:13px; padding-top:8px;">Créer un nouveau serveur</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= GENERATOR ======= -->
+      <section id="sec-generator" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>✦ Générateur IA</h1>
+            <p>Créez un bot Discord complet et avancé en quelques minutes</p>
+          </div>
+          <span class="badge badge-premium">25/50 générations restantes</span>
+        </div>
+
+        <div class="steps mb-6">
+          <div class="step done" id="step1">
+            <div class="step-num">✓</div>
+            <div class="step-label">Type de bot</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step active" id="step2">
+            <div class="step-num">2</div>
+            <div class="step-label">Configuration</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step" id="step3">
+            <div class="step-num">3</div>
+            <div class="step-label">Génération</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step" id="step4">
+            <div class="step-num">4</div>
+            <div class="step-label">Déploiement</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <div>
+            <div class="card mb-4">
+              <div class="card-header"><div class="card-title">Type de Bot</div></div>
+              <div class="ai-type-grid">
+                <div class="ai-type-card selected" onclick="selectBotType(this, '🎵', 'Musique')">
+                  <div class="ai-type-icon">🎵</div>
+                  <div class="ai-type-name">Musique</div>
+                  <div class="ai-type-desc">YouTube, Spotify</div>
+                </div>
+                <div class="ai-type-card" onclick="selectBotType(this, '🛡', 'Modération')">
+                  <div class="ai-type-icon">🛡</div>
+                  <div class="ai-type-name">Modération</div>
+                  <div class="ai-type-desc">Anti-spam, logs</div>
+                </div>
+                <div class="ai-type-card" onclick="selectBotType(this, '🌱', 'Économie')">
+                  <div class="ai-type-icon">🌱</div>
+                  <div class="ai-type-name">Économie</div>
+                  <div class="ai-type-desc">Monnaie, shop</div>
+                </div>
+                <div class="ai-type-card" onclick="selectBotType(this, '🎮', 'Gaming')">
+                  <div class="ai-type-icon">🎮</div>
+                  <div class="ai-type-name">Gaming</div>
+                  <div class="ai-type-desc">Stats, leaderboard</div>
+                </div>
+                <div class="ai-type-card" onclick="selectBotType(this, '🎫', 'Support')">
+                  <div class="ai-type-icon">🎫</div>
+                  <div class="ai-type-name">Support</div>
+                  <div class="ai-type-desc">Tickets, FAQ</div>
+                </div>
+                <div class="ai-type-card" onclick="selectBotType(this, '🤖', 'Tout-en-un')">
+                  <div class="ai-type-icon">🤖</div>
+                  <div class="ai-type-name">Tout-en-un</div>
+                  <div class="ai-type-desc">Complet</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">Configuration</div></div>
+              <div class="form-group">
+                <label class="form-label">Nom du Bot</label>
+                <input class="form-input" type="text" placeholder="ex: MusicBot Pro" id="gen-name" value="MusicBot Pro">
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Langage</label>
+                  <select class="form-select" id="gen-lang">
+                    <option>JavaScript (discord.js)</option>
+                    <option>Python (discord.py)</option>
+                    <option>TypeScript</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Préfixe</label>
+                  <input class="form-input" type="text" placeholder="!" id="gen-prefix" value="!">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Permissions</label>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                  <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;"><input type="checkbox" checked style="accent-color:var(--accent);"> Administrator</label>
+                  <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;"><input type="checkbox" checked style="accent-color:var(--accent);"> Send Messages</label>
+                  <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;"><input type="checkbox" style="accent-color:var(--accent);"> Ban Members</label>
+                  <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;"><input type="checkbox" checked style="accent-color:var(--accent);"> Manage Channels</label>
+                  <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;"><input type="checkbox" style="accent-color:var(--accent);"> Voice Connect</label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Description (optionnel)</label>
+                <textarea class="form-textarea" placeholder="Décrivez les fonctionnalités souhaitées..." style="min-height:70px;" id="gen-desc"></textarea>
+              </div>
+              <button class="btn btn-primary w-full" onclick="generateBot()" id="gen-btn">
+                ✦ Générer le Bot
+              </button>
+            </div>
+          </div>
+
+          <!-- GENERATED CODE PREVIEW -->
+          <div>
+            <div class="card mb-4">
+              <div class="card-header">
+                <div class="card-title">Code Généré</div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-secondary btn-sm" onclick="copyCode()">⎘ Copier</button>
+                  <button class="btn btn-success btn-sm" onclick="downloadBot()">⤓ Télécharger</button>
+                </div>
+              </div>
+              <div class="code-block">
+                <div class="code-header">
+                  <div class="code-dots"><div class="code-dot"></div><div class="code-dot"></div><div class="code-dot"></div></div>
+                  <div class="code-filename" id="code-filename">index.js</div>
+                  <span class="code-copy-btn" onclick="copyCode()">copier</span>
+                </div>
+                <div class="code-body" id="generated-code"><span class="cmt">// Configurez votre bot et cliquez sur "Générer"
+// Le code apparaîtra ici avec toutes les commandes</span>
+
+<span class="kw">const</span> <span class="fn">{ Client, GatewayIntentBits, Collection }</span> = <span class="fn">require</span>(<span class="str">'discord.js'</span>);
+<span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">Client</span>({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    <span class="cmt">// ... autres intents</span>
+  ]
+});
+
+client.<span class="fn">once</span>(<span class="str">'ready'</span>, () => {
+  console.<span class="fn">log</span>(<span class="str">`✅ Bot connecté : ${client.user.tag}`</span>);
+});
+
+<span class="cmt">// Cliquez sur "Générer" pour voir le code complet...</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">Commandes incluses</div><span class="badge badge-accent" id="cmd-count">28 commandes</span></div>
+              <div id="commands-preview">
+                <div class="command-row">
+                  <div class="command-name">/play</div>
+                  <div class="command-desc">Joue une musique depuis YouTube/Spotify</div>
+                  <span class="badge badge-free command-perm">@everyone</span>
+                </div>
+                <div class="command-row">
+                  <div class="command-name">/queue</div>
+                  <div class="command-desc">Affiche la file d'attente musicale</div>
+                  <span class="badge badge-free command-perm">@everyone</span>
+                </div>
+                <div class="command-row">
+                  <div class="command-name">/skip</div>
+                  <div class="command-desc">Passe à la chanson suivante</div>
+                  <span class="badge badge-free command-perm">@everyone</span>
+                </div>
+                <div class="command-row">
+                  <div class="command-name">/volume</div>
+                  <div class="command-desc">Ajuste le volume (0-100)</div>
+                  <span class="badge badge-accent command-perm">DJ</span>
+                </div>
+                <div class="command-row">
+                  <div class="command-name">/lyrics</div>
+                  <div class="command-desc">Affiche les paroles de la chanson actuelle</div>
+                  <span class="badge badge-free command-perm">@everyone</span>
+                </div>
+                <div class="command-row">
+                  <div class="command-name">/ban</div>
+                  <div class="command-desc">Bannit un membre avec raison et logs</div>
+                  <span class="badge badge-warning command-perm">Moderator</span>
+                </div>
+              </div>
+              <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                <span class="text-muted text-sm">+ 22 autres commandes</span>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-secondary btn-sm" onclick="deployBot()">☁ Héberger</button>
+                  <button class="btn btn-primary btn-sm" onclick="saveBot()">💾 Sauvegarder</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= HOSTING ======= -->
+      <section id="sec-hosting" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Hébergement de Bots</h1>
+            <p>Monitoring et gestion de vos bots hébergés</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-deploy')">+ Déployer un Bot</button>
+        </div>
+
+        <div class="grid-2 mb-6">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Ressources Globales</div>
+              <span class="badge badge-online"><span class="dot"></span>Tous les systèmes OK</span>
+            </div>
+            <div class="monitor-row">
+              <div class="monitor-label">CPU Total</div>
+              <div class="monitor-bar-wrap"><div class="monitor-bar" style="width:34%;background:linear-gradient(90deg,var(--success),var(--accent))"></div></div>
+              <div class="monitor-val">34%</div>
+            </div>
+            <div class="monitor-row">
+              <div class="monitor-label">RAM Total</div>
+              <div class="monitor-bar-wrap"><div class="monitor-bar" style="width:58%;background:linear-gradient(90deg,var(--accent),var(--warning))"></div></div>
+              <div class="monitor-val">58%</div>
+            </div>
+            <div class="monitor-row">
+              <div class="monitor-label">Réseau</div>
+              <div class="monitor-bar-wrap"><div class="monitor-bar" style="width:22%;background:var(--success)"></div></div>
+              <div class="monitor-val">22%</div>
+            </div>
+            <div class="monitor-row">
+              <div class="monitor-label">Stockage</div>
+              <div class="monitor-bar-wrap"><div class="monitor-bar" style="width:15%;background:var(--success)"></div></div>
+              <div class="monitor-val">15%</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Console Live — MusicPro</div><span class="badge badge-online"><span class="dot"></span>Live</span></div>
+            <div style="background:#0a0c14;border-radius:8px;padding:12px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.7;height:140px;overflow-y:auto;" id="live-console">
+              <div style="color:#546e7a">[17/02/2026 14:32:01]</div>
+              <div style="color:var(--success)">✓ Bot connecté : MusicPro#4521</div>
+              <div style="color:var(--success)">✓ 12 serveurs chargés</div>
+              <div style="color:var(--accent-bright)">▶ Commande /play exécutée par @user#1234</div>
+              <div style="color:var(--text-muted)">  → YouTube API: recherche "lofi hip hop"</div>
+              <div style="color:var(--success)">  → Lecture démarrée: "Lofi Chill Mix [2h]"</div>
+              <div style="color:var(--accent-bright)">▶ Commande /queue exécutée par @admin#0001</div>
+              <div style="color:var(--text-muted)">  → 3 chansons dans la file</div>
+              <div id="console-cursor" style="color:var(--accent)">█</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+            <div class="card-title">Bots Déployés</div>
+            <span class="badge badge-accent">1/3 slots utilisés</span>
+          </div>
+          <table>
+            <thead><tr>
+              <th>Bot</th>
+              <th>Statut</th>
+              <th>Uptime</th>
+              <th>CPU</th>
+              <th>RAM</th>
+              <th>Redémarrages</th>
+              <th>Actions</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:18px;">🎵</span><div><div style="font-weight:600">MusicPro</div><div class="text-muted text-xs font-mono">Bot ID: 1234567890</div></div></div></td>
+                <td><span class="badge badge-online"><span class="dot"></span>Online</span></td>
+                <td><span class="font-mono text-sm text-success">3j 14h 22m</span></td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <div class="progress-wrap" style="width:60px;"><div class="progress-bar" style="width:12%;background:var(--success);"></div></div>
+                    <span class="text-sm font-mono">12%</span>
+                  </div>
+                </td>
+                <td><span class="font-mono text-sm">124MB</span></td>
+                <td><span class="font-mono text-sm">2</span></td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn btn-secondary btn-sm" onclick="showLogs('MusicPro')">Logs</button>
+                    <button class="btn btn-success btn-sm" onclick="restartBot('MusicPro')">↻</button>
+                    <button class="btn btn-danger btn-sm" onclick="stopBot('MusicPro')">■</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ======= COMMANDS ======= -->
+      <section id="sec-commands" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Gestionnaire de Commandes</h1>
+            <p>Ajoutez, modifiez et gérez les commandes de vos bots</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-command')">+ Nouvelle Commande</button>
+        </div>
+
+        <div class="grid-2 mb-4">
+          <div class="form-group" style="margin:0;">
+            <select class="form-select" onchange="filterCommands(this.value)" id="bot-filter">
+              <option>Tous les bots</option>
+              <option>MusicPro</option>
+              <option>ModBot</option>
+              <option>EcoBot</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <input class="form-input" type="text" placeholder="Rechercher une commande..." oninput="searchCommands(this.value)">
+          </div>
+        </div>
+
+        <div id="commands-list">
+          <div class="command-row" style="margin-bottom:8px;">
+            <div class="command-name" style="width:120px;">/play</div>
+            <div class="command-desc">Joue une musique depuis YouTube ou Spotify avec gestion de file</div>
+            <span class="badge badge-free command-perm" style="margin-right:8px;">@everyone</span>
+            <div class="toggle on" onclick="toggleCommand(this)" style="width:36px;height:20px;"><div class="toggle-thumb" style="width:12px;height:12px;top:2px;left:2px;"></div></div>
+            <button class="btn btn-secondary btn-sm" onclick="editCommand('/play')">✎</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCommand('/play')">🗑</button>
+          </div>
+          <div class="command-row" style="margin-bottom:8px;">
+            <div class="command-name" style="width:120px;">/ban</div>
+            <div class="command-desc">Bannit un membre avec raison, durée, et envoi de log automatique</div>
+            <span class="badge badge-warning command-perm" style="margin-right:8px;">Moderator</span>
+            <div class="toggle on" onclick="toggleCommand(this)" style="width:36px;height:20px;"><div class="toggle-thumb" style="width:12px;height:12px;top:2px;left:2px;"></div></div>
+            <button class="btn btn-secondary btn-sm" onclick="editCommand('/ban')">✎</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCommand('/ban')">🗑</button>
+          </div>
+          <div class="command-row" style="margin-bottom:8px;">
+            <div class="command-name" style="width:120px;">/balance</div>
+            <div class="command-desc">Affiche le solde et les statistiques économiques d'un utilisateur</div>
+            <span class="badge badge-free command-perm" style="margin-right:8px;">@everyone</span>
+            <div class="toggle" onclick="toggleCommand(this)" style="width:36px;height:20px;"><div class="toggle-thumb" style="width:12px;height:12px;top:2px;left:2px;"></div></div>
+            <button class="btn btn-secondary btn-sm" onclick="editCommand('/balance')">✎</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCommand('/balance')">🗑</button>
+          </div>
+          <div class="command-row" style="margin-bottom:8px;">
+            <div class="command-name" style="width:120px;">/ticket</div>
+            <div class="command-desc">Crée un ticket de support avec catégorie et priorité</div>
+            <span class="badge badge-free command-perm" style="margin-right:8px;">@everyone</span>
+            <div class="toggle on" onclick="toggleCommand(this)" style="width:36px;height:20px;"><div class="toggle-thumb" style="width:12px;height:12px;top:2px;left:2px;"></div></div>
+            <button class="btn btn-secondary btn-sm" onclick="editCommand('/ticket')">✎</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCommand('/ticket')">🗑</button>
+          </div>
+          <div class="command-row" style="margin-bottom:8px;">
+            <div class="command-name" style="width:120px;">/stats</div>
+            <div class="command-desc">Affiche les statistiques détaillées du serveur et des membres</div>
+            <span class="badge badge-accent command-perm" style="margin-right:8px;">Admin</span>
+            <div class="toggle on" onclick="toggleCommand(this)" style="width:36px;height:20px;"><div class="toggle-thumb" style="width:12px;height:12px;top:2px;left:2px;"></div></div>
+            <button class="btn btn-secondary btn-sm" onclick="editCommand('/stats')">✎</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCommand('/stats')">🗑</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= TICKETS ======= -->
+      <section id="sec-tickets" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Système de Tickets</h1>
+            <p>Gérez les demandes de support utilisateurs</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-create-ticket')">+ Créer un Ticket</button>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <div>
+            <div style="display:flex;gap:8px;margin-bottom:16px;">
+              <button class="btn btn-accent btn-sm" style="background:rgba(99,102,241,0.15);color:var(--accent-bright);border-color:rgba(99,102,241,0.3);" onclick="filterTickets('open')">Ouverts (4)</button>
+              <button class="btn btn-secondary btn-sm" onclick="filterTickets('pending')">En attente (1)</button>
+              <button class="btn btn-secondary btn-sm" onclick="filterTickets('closed')">Fermés (12)</button>
+            </div>
+
+            <div id="ticket-list">
+              <div class="ticket-card" onclick="openTicket(1042)">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+                  <div class="ticket-subject">#1042 — Bot ne répond plus</div>
+                  <span class="badge badge-danger">Urgent</span>
+                </div>
+                <div class="ticket-preview">Mon bot MusicPro s'est arrêté brusquement ce matin à 3h...</div>
+                <div class="ticket-meta">
+                  <span class="badge badge-accent">Ouvert</span>
+                  <span class="text-muted text-xs font-mono">il y a 2h</span>
+                  <span class="text-muted text-xs">· 2 messages</span>
+                </div>
+              </div>
+              <div class="ticket-card" onclick="openTicket(1041)">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+                  <div class="ticket-subject">#1041 — Erreur lors du déploiement</div>
+                  <span class="badge badge-warning">Normal</span>
+                </div>
+                <div class="ticket-preview">J'essaie de déployer mon bot via le panel mais j'obtiens une erreur...</div>
+                <div class="ticket-meta">
+                  <span class="badge badge-accent">Ouvert</span>
+                  <span class="text-muted text-xs font-mono">il y a 5h</span>
+                  <span class="text-muted text-xs">· 5 messages</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TICKET DETAIL -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">#1042 — Bot ne répond plus</div>
+                <div style="display:flex;gap:8px;margin-top:6px;">
+                  <span class="badge badge-accent">Ouvert</span>
+                  <span class="badge badge-danger">Urgent</span>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-secondary btn-sm" onclick="closeTicket(1042)">Fermer</button>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px;max-height:250px;overflow-y:auto;padding:4px 0;">
+              <div style="background:var(--bg-elevated);border-radius:10px;padding:12px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                  <span style="font-size:12px;font-weight:600;">DiscordUser#1234</span>
+                  <span class="text-muted text-xs font-mono">14:32</span>
+                </div>
+                <div style="font-size:13px;color:var(--text-secondary);">Mon bot MusicPro s'est arrêté brusquement ce matin. Il était en ligne puis plus rien. J'ai vérifié le token, tout semble correct.</div>
+              </div>
+              <div style="background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:10px;padding:12px;margin-left:20px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                  <span style="font-size:12px;font-weight:600;color:var(--accent-bright);">Support DevCore</span>
+                  <span class="text-muted text-xs font-mono">14:45</span>
+                </div>
+                <div style="font-size:13px;color:var(--text-secondary);">Bonjour ! Nous avons vérifié vos logs. Le bot a rencontré une erreur mémoire. Nous allons le redémarrer manuellement dans quelques instants.</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <input class="form-input" type="text" placeholder="Votre réponse..." id="ticket-reply" style="flex:1;">
+              <button class="btn btn-primary" onclick="sendTicketReply()">Envoyer →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= LOGS ======= -->
+      <section id="sec-logs" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Journal des Logs</h1>
+            <p>Historique complet de toutes les actions système</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="exportLogs()">⤓ Exporter JSON</button>
+            <button class="btn btn-secondary btn-sm" onclick="clearLogs()">🗑 Vider</button>
+          </div>
+        </div>
+
+        <div class="card mb-4">
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <select class="form-select" style="width:auto;" id="log-filter-type">
+              <option value="all">Tous les types</option>
+              <option value="bot">Bot</option>
+              <option value="auth">Authentification</option>
+              <option value="payment">Paiement</option>
+              <option value="api">API</option>
+              <option value="error">Erreurs</option>
+            </select>
+            <select class="form-select" style="width:auto;" id="log-filter-period">
+              <option>24 dernières heures</option>
+              <option>7 derniers jours</option>
+              <option>30 derniers jours</option>
+            </select>
+            <input class="form-input" type="text" placeholder="Rechercher dans les logs..." style="flex:1;min-width:200px;" oninput="searchLogs(this.value)">
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Timestamp</th>
+              <th>Type</th>
+              <th>Action</th>
+              <th>Description</th>
+              <th>IP</th>
+            </tr></thead>
+            <tbody id="logs-table">
+              <tr>
+                <td class="font-mono text-xs text-muted">17/02/2026 14:37:22</td>
+                <td><span class="badge badge-accent">BOT</span></td>
+                <td style="font-weight:600">BOT_START</td>
+                <td class="text-secondary text-sm">Bot MusicPro démarré avec succès (12 serveurs)</td>
+                <td class="font-mono text-xs text-muted">—</td>
+              </tr>
+              <tr>
+                <td class="font-mono text-xs text-muted">17/02/2026 14:35:10</td>
+                <td><span class="badge badge-premium">PAYMENT</span></td>
+                <td style="font-weight:600">PAYMENT_SUCCESS</td>
+                <td class="text-secondary text-sm">Paiement Premium confirmé — 9.99€ via PayPal</td>
+                <td class="font-mono text-xs text-muted">102.x.x.x</td>
+              </tr>
+              <tr>
+                <td class="font-mono text-xs text-muted">17/02/2026 14:30:05</td>
+                <td><span class="badge badge-online">AUTH</span></td>
+                <td style="font-weight:600">LOGIN_SUCCESS</td>
+                <td class="text-secondary text-sm">Connexion Discord OAuth2 réussie</td>
+                <td class="font-mono text-xs text-muted">102.x.x.x</td>
+              </tr>
+              <tr>
+                <td class="font-mono text-xs text-muted">17/02/2026 12:15:44</td>
+                <td><span class="badge badge-danger">ERROR</span></td>
+                <td style="font-weight:600">BOT_CRASH</td>
+                <td class="text-secondary text-sm">Bot ModBot — Memory limit exceeded (512MB), redémarrage auto</td>
+                <td class="font-mono text-xs text-muted">—</td>
+              </tr>
+              <tr>
+                <td class="font-mono text-xs text-muted">17/02/2026 10:00:00</td>
+                <td><span class="badge badge-pro">AI_GEN</span></td>
+                <td style="font-weight:600">AI_GENERATION</td>
+                <td class="text-secondary text-sm">Génération IA complétée — EcoBot v2 (35 commandes, JavaScript)</td>
+                <td class="font-mono text-xs text-muted">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ======= ANALYTICS ======= -->
+      <section id="sec-analytics" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Analytics</h1>
+            <p>Statistiques avancées de vos bots et serveurs</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="exportAnalytics()">⤓ Exporter</button>
+        </div>
+
+        <div class="grid-4 mb-6">
+          <div class="stat-card">
+            <div class="stat-label">Commandes totales</div>
+            <div class="stat-value" style="color:var(--accent-bright)">48,291</div>
+            <div class="stat-change up">↑ +12% cette semaine</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Utilisateurs uniques</div>
+            <div class="stat-value" style="color:var(--success)">3,847</div>
+            <div class="stat-change up">↑ +8%</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Taux d'erreur</div>
+            <div class="stat-value" style="color:var(--success)">0.3%</div>
+            <div class="stat-change down">↓ -0.1%</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Temps de réponse</div>
+            <div class="stat-value" style="color:var(--warning)">42ms</div>
+            <div class="stat-change down">↓ -5ms</div>
+          </div>
+        </div>
+
+        <div class="grid-2 mb-6">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Commandes populaires</div></div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="font-mono text-sm" style="color:var(--accent-bright);width:80px;">/play</div>
+                <div class="progress-wrap" style="flex:1;"><div class="progress-bar" style="width:82%;background:var(--accent);"></div></div>
+                <div class="font-mono text-xs text-muted" style="width:40px;">8,241</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="font-mono text-sm" style="color:var(--accent-bright);width:80px;">/help</div>
+                <div class="progress-wrap" style="flex:1;"><div class="progress-bar" style="width:65%;background:var(--success);"></div></div>
+                <div class="font-mono text-xs text-muted" style="width:40px;">6,512</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="font-mono text-sm" style="color:var(--accent-bright);width:80px;">/ban</div>
+                <div class="progress-wrap" style="flex:1;"><div class="progress-bar" style="width:42%;background:var(--warning);"></div></div>
+                <div class="font-mono text-xs text-muted" style="width:40px;">4,214</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="font-mono text-sm" style="color:var(--accent-bright);width:80px;">/balance</div>
+                <div class="progress-wrap" style="flex:1;"><div class="progress-bar" style="width:38%;background:var(--pro);"></div></div>
+                <div class="font-mono text-xs text-muted" style="width:40px;">3,812</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="font-mono text-sm" style="color:var(--accent-bright);width:80px;">/ticket</div>
+                <div class="progress-wrap" style="flex:1;"><div class="progress-bar" style="width:25%;background:var(--danger);"></div></div>
+                <div class="font-mono text-xs text-muted" style="width:40px;">2,524</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Activité — 30 jours</div></div>
+            <div class="chart-wrap">
+              <div class="chart-bar-col"><div class="chart-bar" style="height:35%"></div><div class="chart-label">1</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:45%"></div><div class="chart-label">5</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:60%"></div><div class="chart-label">10</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:55%"></div><div class="chart-label">15</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:80%"></div><div class="chart-label">20</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:95%"></div><div class="chart-label">25</div></div>
+              <div class="chart-bar-col"><div class="chart-bar" style="height:88%"></div><div class="chart-label">30</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= SUBSCRIPTION ======= -->
+      <section id="sec-subscription" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Abonnement</h1>
+            <p>Gérez votre plan et vos paiements</p>
+          </div>
+        </div>
+
+        <div class="card mb-6" style="background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(168,85,247,0.05)); border-color: rgba(99,102,241,0.3);">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:8px;">Plan actuel</div>
+              <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;display:flex;align-items:center;gap:12px;">
+                <span style="background:linear-gradient(135deg,var(--accent),var(--accent-bright));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">✦ PREMIUM</span>
+              </div>
+              <div style="color:var(--text-secondary);font-size:13px;margin-top:6px;">9.99€/mois · Renouvellement le <strong>17/03/2026</strong></div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">Jours restants</div>
+              <div style="font-family:'Syne',sans-serif;font-size:42px;font-weight:800;color:var(--accent-bright);" id="days-remaining">28</div>
+            </div>
+          </div>
+          <div class="progress-wrap" style="margin-top:16px;height:4px;">
+            <div class="progress-bar" style="width:7%;background:linear-gradient(90deg,var(--accent),var(--pro));"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px;">
+            <span class="text-muted text-xs font-mono">17/02/2026</span>
+            <span class="text-muted text-xs font-mono">17/03/2026</span>
+          </div>
+        </div>
+
+        <div class="grid-3 mb-6">
+          <div class="pricing-card" onclick="upgradePlan('free')">
+            <div class="pricing-plan">FREE</div>
+            <div class="pricing-price">0€</div>
+            <div class="pricing-period">/mois</div>
+            <ul class="pricing-features">
+              <li><span class="check">✓</span> 2 bots</li>
+              <li><span class="check">✓</span> 1 serveur</li>
+              <li><span class="cross">✗</span> Hébergement</li>
+            </ul>
+            <button class="btn btn-secondary w-full btn-sm">Rétrograder</button>
+          </div>
+          <div class="pricing-card featured">
+            <div class="pricing-popular">ACTUEL</div>
+            <div class="pricing-plan" style="color:var(--accent)">PREMIUM</div>
+            <div class="pricing-price" style="background:linear-gradient(135deg,var(--accent),var(--accent-bright));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">9.99€</div>
+            <div class="pricing-period">/mois</div>
+            <ul class="pricing-features">
+              <li><span class="check">✓</span> 10 bots</li>
+              <li><span class="check">✓</span> 5 serveurs</li>
+              <li><span class="check">✓</span> Hébergement 3 bots</li>
+            </ul>
+            <button class="btn btn-primary w-full btn-sm" disabled>Plan actuel</button>
+          </div>
+          <div class="pricing-card pro">
+            <div class="pricing-plan" style="color:var(--pro)">PRO</div>
+            <div class="pricing-price" style="background:linear-gradient(135deg,var(--pro),#d946ef);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">24.99€</div>
+            <div class="pricing-period">/mois</div>
+            <ul class="pricing-features">
+              <li><span class="check">✓</span> Illimité</li>
+              <li><span class="check">✓</span> IA illimitée</li>
+              <li><span class="check">✓</span> Support 24/7</li>
+            </ul>
+            <button class="btn w-full btn-sm" style="background:linear-gradient(135deg,var(--pro),#d946ef);color:white;" onclick="upgradePlan('pro')">Passer Pro</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Historique des paiements</div></div>
+          <table>
+            <thead><tr><th>Date</th><th>Description</th><th>Montant</th><th>Statut</th><th>Facture</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="font-mono text-sm">17/02/2026</td>
+                <td class="text-secondary text-sm">Plan Premium — 1 mois</td>
+                <td class="font-mono text-sm" style="color:var(--success)">9.99€</td>
+                <td><span class="badge badge-online">Payé</span></td>
+                <td><button class="btn btn-secondary btn-sm" onclick="downloadInvoice('INV-001')">⤓ PDF</button></td>
+              </tr>
+              <tr>
+                <td class="font-mono text-sm">17/01/2026</td>
+                <td class="text-secondary text-sm">Plan Premium — 1 mois</td>
+                <td class="font-mono text-sm" style="color:var(--success)">9.99€</td>
+                <td><span class="badge badge-online">Payé</span></td>
+                <td><button class="btn btn-secondary btn-sm" onclick="downloadInvoice('INV-002')">⤓ PDF</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ======= API KEYS ======= -->
+      <section id="sec-apikeys" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Clés API</h1>
+            <p>Intégrez DevCore dans vos applications</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="generateApiKey()">+ Générer une clé</button>
+        </div>
+
+        <div class="grid-2 mb-6" style="align-items:start;">
+          <div>
+            <div class="table-wrap mb-4">
+              <div style="padding:16px;border-bottom:1px solid var(--border);"><div class="card-title">Vos clés API</div></div>
+              <table>
+                <thead><tr><th>Nom</th><th>Clé</th><th>Utilisations</th><th>Actions</th></tr></thead>
+                <tbody id="api-keys-list">
+                  <tr>
+                    <td style="font-weight:600">Production</td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <code class="font-mono text-xs" style="color:var(--text-muted);" id="api-key-1">dc_live_••••••••••••••••</code>
+                        <button class="btn btn-secondary btn-sm" onclick="revealKey('api-key-1','dc_live_a1b2c3d4e5f6')">👁</button>
+                      </div>
+                    </td>
+                    <td class="font-mono text-sm">1,284</td>
+                    <td><button class="btn btn-danger btn-sm" onclick="revokeKey('Production')">Révoquer</button></td>
+                  </tr>
+                  <tr>
+                    <td style="font-weight:600">Development</td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <code class="font-mono text-xs" style="color:var(--text-muted);" id="api-key-2">dc_test_••••••••••••••••</code>
+                        <button class="btn btn-secondary btn-sm" onclick="revealKey('api-key-2','dc_test_z9y8x7w6v5u4')">👁</button>
+                      </div>
+                    </td>
+                    <td class="font-mono text-sm">42</td>
+                    <td><button class="btn btn-danger btn-sm" onclick="revokeKey('Development')">Révoquer</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Documentation API</div></div>
+            <div class="highlight-box mb-4">
+              <div class="font-mono text-xs text-muted mb-4">Base URL</div>
+              <code class="font-mono text-sm" style="color:var(--accent-bright);">https://api.devcore.io/v1</code>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="command-row">
+                <span class="badge badge-online" style="width:48px;justify-content:center;font-size:10px;">GET</span>
+                <div class="font-mono text-sm" style="color:var(--accent-bright);">/bots</div>
+                <div class="text-muted text-xs">Liste vos bots</div>
+              </div>
+              <div class="command-row">
+                <span class="badge badge-accent" style="width:48px;justify-content:center;font-size:10px;">POST</span>
+                <div class="font-mono text-sm" style="color:var(--accent-bright);">/bots/deploy</div>
+                <div class="text-muted text-xs">Déploie un bot</div>
+              </div>
+              <div class="command-row">
+                <span class="badge badge-online" style="width:48px;justify-content:center;font-size:10px;">GET</span>
+                <div class="font-mono text-sm" style="color:var(--accent-bright);">/bots/:id/logs</div>
+                <div class="text-muted text-xs">Logs en temps réel</div>
+              </div>
+              <div class="command-row">
+                <span class="badge badge-warning" style="width:48px;justify-content:center;font-size:10px;">PUT</span>
+                <div class="font-mono text-sm" style="color:var(--accent-bright);">/bots/:id/restart</div>
+                <div class="text-muted text-xs">Redémarre un bot</div>
+              </div>
+              <div class="command-row">
+                <span class="badge badge-danger" style="width:48px;justify-content:center;font-size:10px;">DEL</span>
+                <div class="font-mono text-sm" style="color:var(--accent-bright);">/bots/:id</div>
+                <div class="text-muted text-xs">Supprime un bot</div>
+              </div>
+            </div>
+            <button class="btn btn-secondary w-full mt-4" onclick="navTo('docs', null)">📖 Documentation complète</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= SETTINGS ======= -->
+      <section id="sec-settings" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Paramètres</h1>
+            <p>Configurez votre compte et vos préférences</p>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <div>
+            <div class="card mb-4">
+              <div class="card-header"><div class="card-title">Profil</div></div>
+              <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+                <div class="user-avatar" style="width:64px;height:64px;font-size:24px;font-weight:800;border-radius:16px;">DC</div>
+                <div>
+                  <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;" id="profile-name">DiscordUser</div>
+                  <div class="font-mono text-sm text-muted">#1234 · ID: 123456789012345</div>
+                  <button class="btn btn-secondary btn-sm mt-4" onclick="syncProfile()">↻ Sync Discord</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email</label>
+                <input class="form-input" type="email" value="user@example.com" id="profile-email">
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="saveProfile()">💾 Sauvegarder</button>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">Sécurité</div></div>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
+                  <div>
+                    <div style="font-size:13px;font-weight:600;">Sessions actives</div>
+                    <div class="text-muted text-xs">1 session — Chrome sur Windows</div>
+                  </div>
+                  <button class="btn btn-danger btn-sm" onclick="revokeAllSessions()">Tout révoquer</button>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
+                  <div>
+                    <div style="font-size:13px;font-weight:600;">Logs de connexion</div>
+                    <div class="text-muted text-xs">Voir l'historique des connexions</div>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" onclick="navTo('logs', null)">Voir</button>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;">
+                  <div>
+                    <div style="font-size:13px;font-weight:600;">Supprimer le compte</div>
+                    <div class="text-muted text-xs">Action irréversible</div>
+                  </div>
+                  <button class="btn btn-danger btn-sm" onclick="confirmDeleteAccount()">Supprimer</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card mb-4">
+              <div class="card-header"><div class="card-title">Notifications</div></div>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div class="text-sm">Bot hors ligne</div>
+                  <div class="toggle on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div class="text-sm">Nouveau ticket</div>
+                  <div class="toggle on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div class="text-sm">Paiement confirmé</div>
+                  <div class="toggle on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div class="text-sm">Alertes sécurité</div>
+                  <div class="toggle on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div class="text-sm">Newsletters</div>
+                  <div class="toggle" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">Webhooks Discord</div></div>
+              <div class="form-group">
+                <label class="form-label">URL Webhook</label>
+                <input class="form-input" type="text" placeholder="https://discord.com/api/webhooks/..." id="webhook-url">
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-secondary btn-sm" onclick="testWebhook()">Test</button>
+                <button class="btn btn-primary btn-sm" onclick="saveWebhook()">Sauvegarder</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= ADMIN ======= -->
+      <section id="sec-admin" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>🛡 Panel Administrateur</h1>
+            <p>Gestion globale de la plateforme DevCore</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <span class="badge badge-danger">Super Admin</span>
+            <button class="btn btn-secondary btn-sm" onclick="exportAdminData()">⤓ Export global</button>
+          </div>
+        </div>
+
+        <div class="admin-stat-row">
+          <div class="stat-card">
+            <div class="stat-label">Utilisateurs total</div>
+            <div class="stat-value" style="color:var(--accent-bright)">4,231</div>
+            <div class="stat-change up">↑ +47 aujourd'hui</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Bots déployés</div>
+            <div class="stat-value" style="color:var(--success)">12,847</div>
+            <div class="stat-change up">↑ +124 ce mois</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Revenus MRR</div>
+            <div class="stat-value" style="color:var(--premium)">8,294€</div>
+            <div class="stat-change up">↑ +18%</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Tickets ouverts</div>
+            <div class="stat-value" style="color:var(--danger)">34</div>
+            <div class="stat-change down">↑ +5 aujourd'hui</div>
+          </div>
+        </div>
+
+        <div class="card mb-6">
+          <div class="card-header">
+            <div class="card-title">Gestion des Utilisateurs</div>
+            <div style="display:flex;gap:8px;">
+              <input class="form-input" type="text" placeholder="Rechercher utilisateur..." style="width:200px;font-size:12px;" oninput="adminSearchUsers(this.value)">
+              <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-moderator')">+ Ajouter Modérateur</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr>
+              <th>Utilisateur</th>
+              <th>Discord ID</th>
+              <th>Plan</th>
+              <th>Bots</th>
+              <th>Inscription</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr></thead>
+            <tbody id="admin-users-table">
+              <tr>
+                <td><div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--pro));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">DC</div><div style="font-size:13px;font-weight:600;">DiscordUser</div></div></td>
+                <td class="font-mono text-xs text-muted">123456789012345</td>
+                <td><span class="badge badge-premium">PREMIUM</span></td>
+                <td class="font-mono text-sm">3</td>
+                <td class="font-mono text-xs text-muted">01/01/2026</td>
+                <td><span class="badge badge-online">Actif</span></td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn btn-secondary btn-sm" onclick="viewUser('123456789')">Voir</button>
+                    <button class="btn btn-warning btn-sm" style="background:rgba(245,158,11,0.1);color:var(--warning);border-color:rgba(245,158,11,0.3);" onclick="warnUser('123456789')">⚠</button>
+                    <button class="btn btn-danger btn-sm" onclick="banUser('123456789')">Bannir</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td><div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--success),#3b82f6);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">MK</div><div style="font-size:13px;font-weight:600;">ModeratorKing</div></div></td>
+                <td class="font-mono text-xs text-muted">987654321098765</td>
+                <td><span class="badge badge-pro">PRO</span></td>
+                <td class="font-mono text-sm">8</td>
+                <td class="font-mono text-xs text-muted">15/12/2025</td>
+                <td><span class="badge badge-online">Actif</span></td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn btn-secondary btn-sm" onclick="viewUser('987654321')">Voir</button>
+                    <button class="btn btn-warning btn-sm" style="background:rgba(245,158,11,0.1);color:var(--warning);border-color:rgba(245,158,11,0.3);" onclick="warnUser('987654321')">⚠</button>
+                    <button class="btn btn-danger btn-sm" onclick="banUser('987654321')">Bannir</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Gestion des Rôles Staff</div><button class="btn btn-primary btn-sm" onclick="openModal('modal-add-moderator')">+ Ajouter</button></div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--bg-elevated);border-radius:8px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="user-avatar" style="width:32px;height:32px;font-size:12px;">DC</div>
+                  <div><div style="font-size:13px;font-weight:600;">DiscordUser</div><div class="text-muted text-xs font-mono">Super Admin</div></div>
+                </div>
+                <span class="badge badge-danger">Super Admin</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--bg-elevated);border-radius:8px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="user-avatar" style="width:32px;height:32px;font-size:12px;background:linear-gradient(135deg,var(--success),#3b82f6);">MK</div>
+                  <div><div style="font-size:13px;font-weight:600;">ModeratorKing</div><div class="text-muted text-xs font-mono">Modérateur</div></div>
+                </div>
+                <span class="badge badge-warning">Modérateur</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Mode Maintenance</div></div>
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div style="font-size:13px;font-weight:600;">Maintenance globale</div>
+                  <div class="text-muted text-xs">Désactive l'accès à la plateforme</div>
+                </div>
+                <div class="toggle" onclick="toggleMaintenance(this)"><div class="toggle-thumb"></div></div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div style="font-size:13px;font-weight:600;">Nouvelles inscriptions</div>
+                  <div class="text-muted text-xs">Permettre de nouveaux comptes</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label class="form-label">Message de maintenance</label>
+                <textarea class="form-textarea" style="min-height:60px;">Maintenance en cours. Retour prévu dans 30 minutes.</textarea>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="saveAdminSettings()">Sauvegarder</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= STATUS ======= -->
+      <section id="sec-status" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>◉ Statut Système</h1>
+            <p>État en temps réel de tous les services DevCore</p>
+          </div>
+          <span class="badge badge-online" style="font-size:12px;padding:6px 16px;"><span class="dot"></span> Tous les systèmes opérationnels</span>
+        </div>
+
+        <div class="card mb-6" style="background:rgba(16,217,160,0.04);border-color:rgba(16,217,160,0.2);">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:48px;height:48px;border-radius:12px;background:rgba(16,217,160,0.1);display:flex;align-items:center;justify-content:center;font-size:24px;">✓</div>
+            <div>
+              <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--success);">Tous les systèmes sont opérationnels</div>
+              <div class="text-muted text-sm">Dernière vérification : il y a 30 secondes · Uptime 99.9% sur 90 jours</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-6">
+          <div class="card-header"><div class="card-title">Services</div></div>
+          <div class="status-service">
+            <div class="status-service-name">API Discord OAuth2</div>
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div class="status-bar-mini">
+                <span style="height:16px;background:var(--success);"></span><span style="height:20px;background:var(--success);"></span><span style="height:12px;background:var(--success);"></span><span style="height:18px;background:var(--success);"></span><span style="height:24px;background:var(--success);"></span>
+              </div>
+              <span class="badge badge-online">Opérationnel</span>
+            </div>
+          </div>
+          <div class="status-service">
+            <div class="status-service-name">Hébergement de Bots</div>
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div class="status-bar-mini">
+                <span style="height:20px;background:var(--success);"></span><span style="height:16px;background:var(--success);"></span><span style="height:22px;background:var(--success);"></span><span style="height:14px;background:var(--warning);"></span><span style="height:20px;background:var(--success);"></span>
+              </div>
+              <span class="badge badge-online">Opérationnel</span>
+            </div>
+          </div>
+          <div class="status-service">
+            <div class="status-service-name">Génération IA</div>
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div class="status-bar-mini">
+                <span style="height:18px;background:var(--success);"></span><span style="height:24px;background:var(--success);"></span><span style="height:16px;background:var(--success);"></span><span style="height:20px;background:var(--success);"></span><span style="height:22px;background:var(--success);"></span>
+              </div>
+              <span class="badge badge-online">Opérationnel</span>
+            </div>
+          </div>
+          <div class="status-service">
+            <div class="status-service-name">Passerelle de Paiement</div>
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div class="status-bar-mini">
+                <span style="height:16px;background:var(--success);"></span><span style="height:20px;background:var(--success);"></span><span style="height:24px;background:var(--success);"></span><span style="height:18px;background:var(--success);"></span><span style="height:22px;background:var(--success);"></span>
+              </div>
+              <span class="badge badge-online">Opérationnel</span>
+            </div>
+          </div>
+          <div class="status-service">
+            <div class="status-service-name">Base de Données</div>
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div class="status-bar-mini">
+                <span style="height:22px;background:var(--success);"></span><span style="height:18px;background:var(--success);"></span><span style="height:20px;background:var(--success);"></span><span style="height:24px;background:var(--success);"></span><span style="height:16px;background:var(--success);"></span>
+              </div>
+              <span class="badge badge-online">Opérationnel</span>
+            </div>
+          </div>
+          <div class="status-service">
+            <div class="status-service-name">API REST Développeurs</div>
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div class="status-bar-mini">
+                <span style="height:20px;background:var(--success);"></span><span style="height:16px;background:var(--success);"></span><span style="height:18px;background:var(--success);"></span><span style="height:22px;background:var(--success);"></span><span style="height:24px;background:var(--success);"></span>
+              </div>
+              <span class="badge badge-online">Opérationnel</span>
+            </div>
+          </div>
+          <div class="status-service" style="border-bottom:none;">
+            <div class="status-service-name">WebSockets / Logs Live</div>
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div class="status-bar-mini">
+                <span style="height:18px;background:var(--success);"></span><span style="height:24px;background:var(--success);"></span><span style="height:20px;background:var(--success);"></span><span style="height:16px;background:var(--success);"></span><span style="height:22px;background:var(--success);"></span>
+              </div>
+              <span class="badge badge-online">Opérationnel</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= DOCS ======= -->
+      <section id="sec-docs" class="page">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Documentation API</h1>
+            <p>Référence complète de l'API DevCore v1</p>
+          </div>
+          <span class="badge badge-accent font-mono">v1.0.0</span>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Authentification</div></div>
+            <div class="highlight-box mb-4">
+              <div class="font-mono text-xs text-muted mb-4">Header requis</div>
+              <code class="font-mono text-sm" style="color:var(--accent-bright);">Authorization: Bearer dc_live_xxxxxxxxxxxx</code>
+            </div>
+            <div class="code-block">
+              <div class="code-header">
+                <div class="code-dots"><div class="code-dot"></div><div class="code-dot"></div><div class="code-dot"></div></div>
+                <div class="code-filename">example.js</div>
+              </div>
+              <div class="code-body"><span class="kw">const</span> response = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">'https://api.devcore.io/v1/bots'</span>, {
+  headers: {
+    <span class="str">'Authorization'</span>: <span class="str">'Bearer dc_live_xxxx'</span>,
+    <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span>
+  }
+});
+<span class="kw">const</span> data = <span class="kw">await</span> response.<span class="fn">json</span>();</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Endpoints disponibles</div></div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div class="command-row"><span class="badge badge-online" style="width:50px;justify-content:center;font-size:10px;">GET</span><div class="font-mono text-sm" style="color:var(--accent-bright);">/bots</div></div>
+              <div class="command-row"><span class="badge badge-online" style="width:50px;justify-content:center;font-size:10px;">GET</span><div class="font-mono text-sm" style="color:var(--accent-bright);">/bots/:id</div></div>
+              <div class="command-row"><span class="badge badge-accent" style="width:50px;justify-content:center;font-size:10px;">POST</span><div class="font-mono text-sm" style="color:var(--accent-bright);">/bots/create</div></div>
+              <div class="command-row"><span class="badge badge-accent" style="width:50px;justify-content:center;font-size:10px;">POST</span><div class="font-mono text-sm" style="color:var(--accent-bright);">/bots/deploy</div></div>
+              <div class="command-row"><span class="badge badge-warning" style="width:50px;justify-content:center;font-size:10px;">PUT</span><div class="font-mono text-sm" style="color:var(--accent-bright);">/bots/:id</div></div>
+              <div class="command-row"><span class="badge badge-warning" style="width:50px;justify-content:center;font-size:10px;">PUT</span><div class="font-mono text-sm" style="color:var(--accent-bright);">/bots/:id/restart</div></div>
+              <div class="command-row"><span class="badge badge-danger" style="width:50px;justify-content:center;font-size:10px;">DEL</span><div class="font-mono text-sm" style="color:var(--accent-bright);">/bots/:id</div></div>
+              <div class="command-row"><span class="badge badge-online" style="width:50px;justify-content:center;font-size:10px;">GET</span><div class="font-mono text-sm" style="color:var(--accent-bright);">/servers</div></div>
+              <div class="command-row"><span class="badge badge-online" style="width:50px;justify-content:center;font-size:10px;">GET</span><div class="font-mono text-sm" style="color:var(--accent-bright);">/logs</div></div>
+              <div class="command-row"><span class="badge badge-online" style="width:50px;justify-content:center;font-size:10px;">GET</span><div class="font-mono text-sm" style="color:var(--accent-bright);">/analytics</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /page-content -->
+  </main>
+</div><!-- /page-app -->
+
+<!-- ============ MODALS ============ -->
+
+<!-- Add Bot Modal -->
+<div class="modal-overlay" id="modal-add-bot">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🔑 Importer un Bot par Token</div>
+      <span class="modal-close" onclick="closeModal('modal-add-bot')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Token du Bot Discord</label>
+        <div class="token-input-wrap">
+          <input class="form-input" type="password" placeholder="MTxxxxxxx.Gxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxx" id="bot-token-input">
+          <button class="token-verify-btn" onclick="verifyToken()">Vérifier</button>
+        </div>
+        <div class="text-muted text-xs mt-4">Le token sera chiffré et stocké de manière sécurisée.</div>
+      </div>
+      <div id="token-info" style="display:none;" class="highlight-box">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="font-size:32px;">🤖</div>
+          <div>
+            <div style="font-weight:600;" id="token-bot-name">NomDuBot</div>
+            <div class="text-muted text-xs font-mono" id="token-bot-id">Bot ID: xxxx</div>
+            <span class="badge badge-online mt-4"><span class="dot"></span>Token valide</span>
+          </div>
+        </div>
+      </div>
+      <div class="form-group mt-4">
+        <label class="form-label">Nom personnalisé (optionnel)</label>
+        <input class="form-input" type="text" placeholder="Laisser vide pour utiliser le nom Discord" id="bot-custom-name">
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;">
+        <div>
+          <div style="font-size:13px;font-weight:600;">Héberger automatiquement</div>
+          <div class="text-muted text-xs">Déployer le bot sur nos serveurs</div>
+        </div>
+        <div class="toggle on" id="auto-host-toggle" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-bot')">Annuler</button>
+      <button class="btn btn-primary" onclick="importBot()">Importer le Bot</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Server Modal -->
+<div class="modal-overlay" id="modal-create-server">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🌐 Créer un Serveur Discord</div>
+      <span class="modal-close" onclick="closeModal('modal-create-server')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nom du serveur</label>
+        <input class="form-input" type="text" placeholder="Mon Super Serveur" id="server-name-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Type de serveur</label>
+        <select class="form-select" id="server-type">
+          <option>Gaming</option>
+          <option>Communauté</option>
+          <option>Support</option>
+          <option>Éducation</option>
+          <option>Entreprise</option>
+        </select>
+      </div>
+      <div class="highlight-box">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Créé automatiquement :</div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-secondary);">
+          <div>✓ Catégories : Général, Information, Vocal</div>
+          <div>✓ Salons : #annonces, #règles, #général, #support</div>
+          <div>✓ Salons vocaux : Général, Gaming, AFK</div>
+          <div>✓ Rôles : Admin, Modérateur, Membre, Nouveau</div>
+          <div>✓ Permissions hiérarchisées</div>
+          <div>✓ Message de bienvenue personnalisé</div>
+          <div>✓ Sécurité anti-raid activée</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-create-server')">Annuler</button>
+      <button class="btn btn-primary" onclick="createServer()">Créer le Serveur</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Command Modal -->
+<div class="modal-overlay" id="modal-add-command">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">+ Nouvelle Commande</div>
+      <span class="modal-close" onclick="closeModal('modal-add-command')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Bot cible</label>
+          <select class="form-select"><option>MusicPro</option><option>ModBot</option><option>EcoBot</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nom de la commande</label>
+          <input class="form-input" type="text" placeholder="/commande" id="new-cmd-name">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <input class="form-input" type="text" placeholder="Description de la commande" id="new-cmd-desc">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Code de réponse</label>
+        <textarea class="form-textarea" placeholder="client.on('interactionCreate', async (interaction) => {
+  if (interaction.commandName === 'ma-commande') {
+    await interaction.reply('Hello!');
+  }
+});" id="new-cmd-code"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Permission minimale</label>
+        <select class="form-select"><option>@everyone</option><option>Membre</option><option>Modérateur</option><option>Admin</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-command')">Annuler</button>
+      <button class="btn btn-primary" onclick="addCommand()">Ajouter la Commande</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Ticket Modal -->
+<div class="modal-overlay" id="modal-create-ticket">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🎫 Créer un Ticket</div>
+      <span class="modal-close" onclick="closeModal('modal-create-ticket')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Sujet</label>
+        <input class="form-input" type="text" placeholder="Décrivez brièvement votre problème" id="ticket-subject">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catégorie</label>
+        <select class="form-select"><option>Support technique</option><option>Facturation</option><option>Bot hébergé</option><option>API</option><option>Autre</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priorité</label>
+        <select class="form-select"><option>Normal</option><option>Urgent</option><option>Critique</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description détaillée</label>
+        <textarea class="form-textarea" placeholder="Expliquez votre problème en détail..." id="ticket-message"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-create-ticket')">Annuler</button>
+      <button class="btn btn-primary" onclick="createTicket()">Créer le Ticket</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Moderator Modal -->
+<div class="modal-overlay" id="modal-add-moderator">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🛡 Ajouter un Modérateur</div>
+      <span class="modal-close" onclick="closeModal('modal-add-moderator')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Discord ID ou Username</label>
+        <input class="form-input" type="text" placeholder="ex: 123456789012345" id="mod-discord-id">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rôle</label>
+        <select class="form-select" id="mod-role">
+          <option>Modérateur</option>
+          <option>Admin</option>
+          <option>Super Admin</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Permissions spécifiques</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;"><input type="checkbox" style="accent-color:var(--accent);"> Voir logs globaux</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;"><input type="checkbox" style="accent-color:var(--accent);"> Gérer tickets</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;"><input type="checkbox" style="accent-color:var(--accent);"> Bannir utilisateurs</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;"><input type="checkbox" style="accent-color:var(--accent);"> Gérer abonnements</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-moderator')">Annuler</button>
+      <button class="btn btn-primary" onclick="addModerator()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Deploy Modal -->
+<div class="modal-overlay" id="modal-deploy">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">☁ Déployer un Bot</div>
+      <span class="modal-close" onclick="closeModal('modal-deploy')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Sélectionner un Bot</label>
+        <select class="form-select"><option>MusicPro</option><option>ModBot</option><option>EcoBot</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Région du serveur</label>
+        <select class="form-select"><option>Europe (France)</option><option>Amérique du Nord</option><option>Asie</option></select>
+      </div>
+      <div class="highlight-box">
+        <div style="font-size:12px;color:var(--text-secondary);">
+          <div>✓ Démarrage automatique</div>
+          <div>✓ Redémarrage en cas de crash</div>
+          <div>✓ Logs en temps réel</div>
+          <div>✓ Monitoring CPU/RAM</div>
+          <div style="margin-top:8px;">Slot utilisé : <strong style="color:var(--accent-bright)">1/3</strong> (plan Premium)</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-deploy')">Annuler</button>
+      <button class="btn btn-primary" onclick="deployBotModal()">☁ Déployer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bot Panel Modal -->
+<div class="modal-overlay" id="modal-bot-panel">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <div class="modal-title" id="bot-panel-title">⚙ Gérer MusicPro</div>
+      <span class="modal-close" onclick="closeModal('modal-bot-panel')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="grid-2 mb-4">
+        <div>
+          <div class="form-group">
+            <label class="form-label">Nom du bot</label>
+            <input class="form-input" type="text" value="MusicPro" id="bot-edit-name">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Préfixe</label>
+            <input class="form-input" type="text" value="!" id="bot-edit-prefix">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Statut</label>
+            <select class="form-select">
+              <option>En ligne</option>
+              <option>Inactif</option>
+              <option>Ne pas déranger</option>
+              <option>Invisible</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <div class="form-group">
+            <label class="form-label">Activité du bot</label>
+            <input class="form-input" type="text" value="🎵 Joue de la musique" id="bot-edit-activity">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Token (masqué)</label>
+            <input class="form-input" type="password" value="Mlxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" id="bot-edit-token">
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-success btn-sm" onclick="restartBot('MusicPro');closeModal('modal-bot-panel')">↻ Redémarrer</button>
+        <button class="btn btn-danger btn-sm" onclick="stopBot('MusicPro');closeModal('modal-bot-panel')">■ Arrêter</button>
+        <button class="btn btn-secondary btn-sm" onclick="navTo('commands', null);closeModal('modal-bot-panel')">⊞ Commandes</button>
+        <button class="btn btn-secondary btn-sm" onclick="showLogs('MusicPro');closeModal('modal-bot-panel')">📋 Logs</button>
+        <button class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="deleteBot('MusicPro');closeModal('modal-bot-panel')">🗑 Supprimer</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-bot-panel')">Fermer</button>
+      <button class="btn btn-primary" onclick="saveBotSettings()">💾 Sauvegarder</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ============ STATE ============
+const AppState = {
+  isLoggedIn: false,
+  currentPage: 'landing',
+  user: {
+    username: 'DiscordUser',
+    discriminator: '1234',
+    avatar: 'DC',
+    email: 'user@example.com',
+    discordId: '123456789012345',
+    plan: 'premium',
+    role: 'super_admin'
+  },
+  bots: [
+    { id: 1, name: 'MusicPro', type: 'Musique', status: 'online', servers: 12, commands: 28, uptime: '99.8%', ram: '124MB', prefix: '!' },
+    { id: 2, name: 'ModBot', type: 'Modération', status: 'online', servers: 5, commands: 42, uptime: '98.2%', ram: '87MB', prefix: '?' },
+    { id: 3, name: 'EcoBot', type: 'Économie', status: 'offline', servers: 0, commands: 35, uptime: '—', ram: '—', prefix: '$' }
+  ],
+  notifications: 3,
+  logs: [],
+  activeModal: null
+};
+
+// ============ NAVIGATION ============
+function showPage(pageId) {
+  if (pageId === 'dashboard') {
+    loginWithDiscord();
+    return;
+  }
+  document.getElementById('page-landing').style.display = 'none';
+}
+
+function loginWithDiscord() {
+  showToast('info', '⚑ Connexion Discord...', 'Simulation OAuth2 — Récupération des données');
+  setTimeout(() => {
+    AppState.isLoggedIn = true;
+    document.getElementById('page-landing').style.display = 'none';
+    document.getElementById('page-app').style.display = 'flex';
+    document.getElementById('sidebar-username').textContent = AppState.user.username;
+    document.getElementById('welcome-user').textContent = AppState.user.username;
+    document.getElementById('profile-name').textContent = AppState.user.username;
+    showToast('success', '✓ Connecté !', `Bienvenue ${AppState.user.username}#${AppState.user.discriminator}`);
+    startLiveUpdates();
+  }, 1500);
+}
+
+function logout() {
+  AppState.isLoggedIn = false;
+  document.getElementById('page-app').style.display = 'none';
+  document.getElementById('page-landing').style.display = 'flex';
+  showToast('info', 'Déconnexion', 'À bientôt sur DevCore !');
+}
+
+function navTo(sectionId, navEl) {
+  // Update nav items
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+
+  // Update pages
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+
+  const sec = document.getElementById('sec-' + sectionId);
+  if (sec) sec.classList.add('active');
+
+  // Update topbar title
+  const titles = {
+    dashboard: 'Dashboard',
+    bots: 'Mes Bots Discord',
+    servers: 'Serveurs Discord',
+    generator: '✦ Générateur IA',
+    hosting: 'Hébergement',
+    commands: 'Commandes',
+    tickets: 'Tickets Support',
+    logs: 'Journal des Logs',
+    analytics: 'Analytics',
+    subscription: 'Abonnement',
+    apikeys: 'Clés API',
+    settings: 'Paramètres',
+    admin: 'Panel Administrateur',
+    status: 'Statut Système',
+    docs: 'Documentation API'
+  };
+  if (titles[sectionId]) document.getElementById('topbar-title').textContent = titles[sectionId];
+}
+
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============ MODALS ============
+function openModal(id) {
+  const modal = document.getElementById(id);
+  if (modal) {
+    modal.classList.add('open');
+    AppState.activeModal = id;
+  }
+}
+
+function closeModal(id) {
+  const modal = document.getElementById(id);
+  if (modal) modal.classList.remove('open');
+  AppState.activeModal = null;
+}
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeModal(overlay.id);
+  });
+});
+
+// Close on ESC
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && AppState.activeModal) closeModal(AppState.activeModal);
+});
+
+// ============ TOAST ============
+function showToast(type, title, desc) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+
+  const icons = { success: '✓', error: '✕', warning: '⚠', info: 'ℹ' };
+  toast.innerHTML = `
+    <span style="font-size:16px;">${icons[type] || '•'}</span>
+    <div style="flex:1;">
+      <div style="font-weight:600;font-size:13px;">${title}</div>
+      ${desc ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${desc}</div>` : ''}
+    </div>
+    <span style="color:var(--text-muted);font-size:14px;cursor:pointer;" onclick="this.parentElement.remove()">✕</span>
+  `;
+
+  toast.addEventListener('click', () => toast.remove());
+  container.appendChild(toast);
+  setTimeout(() => { if (toast.parentElement) toast.remove(); }, 4000);
+}
+
+// ============ NOTIFICATIONS ============
+function toggleNotifs() {
+  const notifList = document.getElementById('notif-list');
+  notifList.classList.toggle('open');
+
+  document.addEventListener('click', function handler(e) {
+    if (!document.getElementById('notif-btn').contains(e.target)) {
+      notifList.classList.remove('open');
+      document.removeEventListener('click', handler);
+    }
+  });
+}
+
+// ============ BOT ACTIONS ============
+function restartBot(name) {
+  showToast('warning', `↻ Redémarrage de ${name}...`, 'Le bot sera en ligne dans quelques secondes');
+  setTimeout(() => showToast('success', `✓ ${name} redémarré`, 'Bot en ligne et opérationnel'), 2000);
+}
+
+function stopBot(name) {
+  showToast('info', `■ Arrêt de ${name}`, 'Le bot a été arrêté');
+}
+
+function startBot(name) {
+  showToast('info', `▶ Démarrage de ${name}...`, 'Le bot démarre');
+  setTimeout(() => showToast('success', `✓ ${name} démarré`, 'Bot en ligne'), 1500);
+}
+
+function deleteBot(name) {
+  if (confirm(`Supprimer le bot ${name} ? Cette action est irréversible.`)) {
+    showToast('error', `🗑 ${name} supprimé`, 'Le bot a été supprimé');
+  }
+}
+
+function openBotPanel(name) {
+  document.getElementById('bot-panel-title').textContent = `⚙ Gérer ${name}`;
+  document.getElementById('bot-edit-name').value = name;
+  openModal('modal-bot-panel');
+}
+
+function saveBotSettings() {
+  closeModal('modal-bot-panel');
+  showToast('success', 'Paramètres sauvegardés', 'Les modifications ont été appliquées');
+}
+
+function syncBots() {
+  showToast('info', '↻ Synchronisation Discord...', 'Récupération des données en temps réel');
+  setTimeout(() => showToast('success', '✓ Synchronisé', '3 bots synchronisés depuis Discord'), 1500);
+}
+
+function syncServers() {
+  showToast('info', '↻ Sync serveurs...', 'Récupération via API Discord');
+  setTimeout(() => showToast('success', '✓ Serveurs synchronisés', '2 serveurs mis à jour'), 1500);
+}
+
+function showLogs(botName) {
+  navTo('logs', null);
+  showToast('info', `Logs: ${botName}`, 'Filtre appliqué');
+}
+
+function syncProfile() {
+  showToast('info', 'Sync profil Discord...', '');
+  setTimeout(() => showToast('success', '✓ Profil synchronisé', ''), 1000);
+}
+
+// ============ SERVER ACTIONS ============
+function manageServer(name) {
+  showToast('info', `Gestion: ${name}`, 'Ouverture du panneau serveur...');
+}
+
+function addBotToServer(serverName) {
+  showToast('info', `Ajouter un bot à ${serverName}`, 'Sélectionnez un bot dans "Mes Bots"');
+}
+
+function createServer() {
+  const name = document.getElementById('server-name-input').value;
+  if (!name) { showToast('error', 'Erreur', 'Renseignez un nom de serveur'); return; }
+  closeModal('modal-create-server');
+  showToast('warning', '🔨 Création du serveur...', 'Configuration des canaux et rôles');
+  setTimeout(() => {
+    showToast('success', `✓ Serveur "${name}" créé !`, 'Catégories, salons et rôles configurés');
+    document.getElementById('stat-servers').textContent = String(parseInt(document.getElementById('stat-servers').textContent) + 1);
+  }, 2500);
+}
+
+// ============ AI GENERATOR ============
+function selectBotType(el, icon, type) {
+  document.querySelectorAll('.ai-type-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  updateCommandsPreview(type);
+}
+
+function updateCommandsPreview(type) {
+  const cmdsByType = {
+    'Musique': ['/play', '/queue', '/skip', '/volume', '/lyrics', '/equalizer'],
+    'Modération': ['/ban', '/kick', '/mute', '/warn', '/purge', '/slowmode'],
+    'Économie': ['/balance', '/daily', '/work', '/shop', '/give', '/leaderboard'],
+    'Gaming': ['/stats', '/rank', '/versus', '/tournament', '/achievement', '/profile'],
+    'Support': ['/ticket', '/close', '/add', '/rename', '/transcript', '/priority'],
+    'Tout-en-un': ['/help', '/play', '/ban', '/balance', '/ticket', '/stats']
+  };
+  const cmds = cmdsByType[type] || cmdsByType['Musique'];
+  document.getElementById('cmd-count').textContent = `${cmds.length + 22} commandes`;
+}
+
+function generateBot() {
+  const name = document.getElementById('gen-name').value || 'MonBot';
+  const lang = document.getElementById('gen-lang').value;
+  const prefix = document.getElementById('gen-prefix').value || '!';
+
+  const btn = document.getElementById('gen-btn');
+  btn.innerHTML = '<div class="loading-spinner" style="width:16px;height:16px;"></div> Génération en cours...';
+  btn.disabled = true;
+
+  const isJS = lang.includes('JavaScript') || lang.includes('TypeScript');
+  const ext = isJS ? 'js' : 'py';
+  document.getElementById('code-filename').textContent = `${name.toLowerCase().replace(' ', '_')}.${ext}`;
+
+  setTimeout(() => {
+    const code = isJS ? generateJSCode(name, prefix) : generatePYCode(name, prefix);
+    document.getElementById('generated-code').innerHTML = code;
+    btn.innerHTML = '✦ Regénérer';
+    btn.disabled = false;
+    showToast('success', '✓ Bot généré !', `${name} avec 28 commandes avancées`);
+
+    // Update steps
+    document.getElementById('step2').classList.remove('active');
+    document.getElementById('step2').classList.add('done');
+    document.getElementById('step3').classList.add('active');
+  }, 2500);
+}
+
+function generateJSCode(name, prefix) {
+  return `<span class="cmt">// ${name} — Généré par DevCore IA
+// Plateforme: discord.js v14 | Node.js 18+</span>
+
+<span class="kw">const</span> { Client, GatewayIntentBits, Collection, Events } = <span class="fn">require</span>(<span class="str">'discord.js'</span>);
+<span class="kw">const</span> { Player } = <span class="fn">require</span>(<span class="str">'discord-player'</span>);
+<span class="kw">require</span>(<span class="str">'dotenv'</span>).<span class="fn">config</span>();
+
+<span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">Client</span>({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.GuildVoiceStates,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildMembers,
+  ],
+});
+
+client.commands = <span class="kw">new</span> <span class="fn">Collection</span>();
+client.cooldowns = <span class="kw">new</span> <span class="fn">Collection</span>();
+<span class="kw">const</span> player = <span class="kw">new</span> <span class="fn">Player</span>(client);
+
+<span class="cmt">// ========== EVENTS ==========</span>
+
+client.<span class="fn">once</span>(Events.ClientReady, c => {
+  console.<span class="fn">log</span>(<span class="str">\`✅ \${c.user.tag} connecté (\${c.guilds.cache.size} serveurs)\`</span>);
+  client.user.<span class="fn">setActivity</span>(<span class="str">'🎵 DevCore SaaS'</span>, { type: <span class="num">2</span> });
+});
+
+client.<span class="fn">on</span>(Events.InteractionCreate, <span class="kw">async</span> interaction => {
+  <span class="kw">if</span> (!interaction.<span class="fn">isChatInputCommand</span>()) <span class="kw">return</span>;
+  
+  <span class="kw">const</span> command = client.commands.<span class="fn">get</span>(interaction.commandName);
+  <span class="kw">if</span> (!command) <span class="kw">return</span>;
+
+  <span class="kw">try</span> {
+    <span class="kw">await</span> command.<span class="fn">execute</span>(interaction, client);
+  } <span class="kw">catch</span> (error) {
+    console.<span class="fn">error</span>(error);
+    <span class="kw">await</span> interaction.<span class="fn">reply</span>({ content: <span class="str">'❌ Une erreur est survenue.'</span>, ephemeral: <span class="kw">true</span> });
+  }
+});
+
+<span class="cmt">// ========== COMMANDES ==========</span>
+
+<span class="kw">const</span> commands = {
+  <span class="dec">play</span>: <span class="kw">async</span> (interaction) => {
+    <span class="kw">const</span> query = interaction.options.<span class="fn">getString</span>(<span class="str">'query'</span>);
+    <span class="kw">const</span> channel = interaction.member.voice.channel;
+    <span class="kw">if</span> (!channel) <span class="kw">return</span> interaction.<span class="fn">reply</span>(<span class="str">'Rejoignez un salon vocal!'</span>);
+    <span class="kw">const</span> queue = player.<span class="fn">createQueue</span>(interaction.guild);
+    <span class="kw">await</span> queue.connect(channel);
+    <span class="kw">const</span> track = <span class="kw">await</span> player.<span class="fn">search</span>(query);
+    queue.<span class="fn">play</span>(track.tracks[<span class="num">0</span>]);
+    interaction.<span class="fn">reply</span>(<span class="str">\`▶ Lecture: \${track.tracks[0].title}\`</span>);
+  },
+  <span class="dec">ban</span>: <span class="kw">async</span> (interaction) => {
+    <span class="kw">if</span> (!interaction.member.permissions.<span class="fn">has</span>(<span class="str">'BanMembers'</span>)) 
+      <span class="kw">return</span> interaction.<span class="fn">reply</span>({ content: <span class="str">'❌ Permission refusée'</span>, ephemeral: <span class="kw">true</span> });
+    <span class="kw">const</span> user = interaction.options.<span class="fn">getUser</span>(<span class="str">'user'</span>);
+    <span class="kw">const</span> reason = interaction.options.<span class="fn">getString</span>(<span class="str">'reason'</span>) ?? <span class="str">'Aucune raison'</span>;
+    <span class="kw">await</span> interaction.guild.members.<span class="fn">ban</span>(user, { reason });
+    interaction.<span class="fn">reply</span>(<span class="str">\`🔨 \${user.tag} banni — \${reason}\`</span>);
+  },
+  <span class="cmt">// ... 26 autres commandes générées</span>
+};
+
+client.<span class="fn">login</span>(process.env.TOKEN);`;
+}
+
+function generatePYCode(name, prefix) {
+  return `<span class="cmt"># ${name} — Généré par DevCore IA
+# Plateforme: discord.py 2.x | Python 3.10+</span>
+
+<span class="kw">import</span> discord
+<span class="kw">from</span> discord.ext <span class="kw">import</span> commands, tasks
+<span class="kw">from</span> discord <span class="kw">import</span> app_commands
+<span class="kw">import</span> os, asyncio, logging
+<span class="kw">from</span> dotenv <span class="kw">import</span> load_dotenv
+
+<span class="fn">load_dotenv</span>()
+<span class="fn">logging.basicConfig</span>(level=logging.INFO)
+
+intents = discord.Intents.<span class="fn">all</span>()
+bot = commands.<span class="fn">Bot</span>(command_prefix=<span class="str">"${prefix}"</span>, intents=intents)
+
+<span class="kw">@</span>bot.<span class="dec">event</span>
+<span class="kw">async def</span> <span class="fn">on_ready</span>():
+    <span class="kw">await</span> bot.tree.<span class="fn">sync</span>()
+    print(<span class="fn">f</span><span class="str">"✅ {bot.user} connecté ({len(bot.guilds)} serveurs)"</span>)
+    <span class="kw">await</span> bot.<span class="fn">change_presence</span>(
+        activity=discord.<span class="fn">Activity</span>(type=discord.ActivityType.playing, name=<span class="str">"DevCore SaaS"</span>)
+    )
+
+<span class="kw">@</span>bot.tree.<span class="dec">command</span>(name=<span class="str">"play"</span>, description=<span class="str">"Joue une musique"</span>)
+<span class="kw">async def</span> <span class="fn">play</span>(interaction: discord.Interaction, query: str):
+    <span class="kw">if not</span> interaction.user.voice:
+        <span class="kw">return await</span> interaction.<span class="fn">response</span>.<span class="fn">send_message</span>(<span class="str">"Rejoignez un salon vocal!"</span>)
+    <span class="kw">await</span> interaction.<span class="fn">response</span>.<span class="fn">send_message</span>(<span class="fn">f</span><span class="str">"▶ Recherche: {query}..."</span>)
+
+<span class="kw">@</span>bot.tree.<span class="dec">command</span>(name=<span class="str">"ban"</span>, description=<span class="str">"Bannit un membre"</span>)
+<span class="kw">@</span>app_commands.<span class="fn">checks.has_permissions</span>(ban_members=<span class="kw">True</span>)
+<span class="kw">async def</span> <span class="fn">ban</span>(interaction: discord.Interaction, member: discord.Member, reason: str = <span class="str">"Aucune raison"</span>):
+    <span class="kw">await</span> member.<span class="fn">ban</span>(reason=reason)
+    <span class="kw">await</span> interaction.<span class="fn">response</span>.<span class="fn">send_message</span>(<span class="fn">f</span><span class="str">"🔨 {member} banni — {reason}"</span>)
+
+<span class="cmt"># ... 26 autres commandes générées</span>
+
+bot.<span class="fn">run</span>(os.<span class="fn">getenv</span>(<span class="str">'TOKEN'</span>))`;
+}
+
+function copyCode() {
+  const code = document.getElementById('generated-code').textContent;
+  navigator.clipboard.writeText(code).then(() => showToast('success', 'Code copié !', 'Le code est dans votre presse-papiers'));
+}
+
+function downloadBot() {
+  const name = document.getElementById('gen-name').value || 'MonBot';
+  showToast('success', `⤓ Téléchargement...`, `${name}.zip (12 fichiers, 3.2 KB)`);
+}
+
+function deployBot() {
+  showToast('info', '☁ Déploiement...', 'Le bot sera en ligne dans quelques secondes');
+  setTimeout(() => {
+    showToast('success', '✓ Bot déployé !', 'Hébergement actif — Voir le panneau Hébergement');
+    document.getElementById('step3').classList.remove('active');
+    document.getElementById('step3').classList.add('done');
+    document.getElementById('step4').classList.add('active');
+  }, 2000);
+}
+
+function saveBot() {
+  showToast('success', '💾 Bot sauvegardé', 'Accessible dans "Mes Bots"');
+}
+
+// ============ COMMANDS ============
+function toggleCommand(el) {
+  el.classList.toggle('on');
+  const isOn = el.classList.contains('on');
+  showToast(isOn ? 'success' : 'warning', isOn ? 'Commande activée' : 'Commande désactivée', '');
+}
+
+function editCommand(name) {
+  openModal('modal-add-command');
+  showToast('info', `Édition: ${name}`, '');
+}
+
+function deleteCommand(name) {
+  if (confirm(`Supprimer la commande ${name} ?`)) showToast('error', `Commande ${name} supprimée`, '');
+}
+
+function addCommand() {
+  const name = document.getElementById('new-cmd-name').value;
+  if (!name) { showToast('error', 'Erreur', 'Renseignez un nom de commande'); return; }
+  closeModal('modal-add-command');
+  showToast('success', `✓ Commande ${name} ajoutée`, 'Active sur le bot sélectionné');
+}
+
+function filterCommands(val) { showToast('info', `Filtre: ${val}`, ''); }
+function searchCommands(val) {}
+
+// ============ TICKETS ============
+function createTicket() {
+  const subject = document.getElementById('ticket-subject').value;
+  if (!subject) { showToast('error', 'Erreur', 'Renseignez un sujet'); return; }
+  closeModal('modal-create-ticket');
+  showToast('success', '✓ Ticket créé !', `#${Math.floor(1000 + Math.random() * 9000)} — ${subject}`);
+}
+
+function openTicket(id) {
+  showToast('info', `Ticket #${id}`, 'Chargement de la conversation...');
+}
+
+function closeTicket(id) {
+  if (confirm(`Fermer le ticket #${id} ?`)) showToast('success', `Ticket #${id} fermé`, '');
+}
+
+function sendTicketReply() {
+  const reply = document.getElementById('ticket-reply').value;
+  if (!reply) return;
+  document.getElementById('ticket-reply').value = '';
+  showToast('success', '✓ Réponse envoyée', '');
+}
+
+function filterTickets(status) { showToast('info', `Filtre: ${status}`, ''); }
+
+// ============ TOKEN IMPORT ============
+function verifyToken() {
+  const token = document.getElementById('bot-token-input').value;
+  if (!token || token.length < 20) { showToast('error', 'Token invalide', 'Vérifiez votre token Discord'); return; }
+  showToast('info', 'Vérification...', 'Connexion à l\'API Discord');
+  setTimeout(() => {
+    document.getElementById('token-info').style.display = 'block';
+    document.getElementById('token-bot-name').textContent = 'MonBot#' + Math.floor(1000 + Math.random() * 9000);
+    document.getElementById('token-bot-id').textContent = 'Bot ID: ' + Math.floor(100000000000000 + Math.random() * 900000000000000);
+    showToast('success', '✓ Token valide !', 'Bot détecté et vérifié');
+  }, 1500);
+}
+
+function importBot() {
+  const token = document.getElementById('bot-token-input').value;
+  if (!token) { showToast('error', 'Token requis', ''); return; }
+  closeModal('modal-add-bot');
+  showToast('warning', 'Import en cours...', 'Configuration du bot');
+  setTimeout(() => {
+    showToast('success', '✓ Bot importé !', 'Visible dans "Mes Bots"');
+    document.getElementById('stat-bots').textContent = String(parseInt(document.getElementById('stat-bots').textContent) + 1);
+  }, 2000);
+}
+
+// ============ SUBSCRIPTION / PAYMENT ============
+function handlePlan(plan) {
+  if (plan === 'free') {
+    loginWithDiscord();
+    return;
+  }
+  const prices = { premium: '9.99€', pro: '24.99€' };
+  const price = prices[plan] || '9.99€';
+  showToast('info', `Redirection PayPal...`, `Paiement ${price} vers moussadiop200918@gmail.com`);
+  setTimeout(() => {
+    // Simulate PayPal redirect
+    const confirmed = confirm(`Simuler un paiement PayPal de ${price} pour le plan ${plan.toUpperCase()} ?\n\nDans la version production, vous seriez redirigé vers PayPal.`);
+    if (confirmed) {
+      loginWithDiscord();
+      setTimeout(() => showToast('success', `✓ Plan ${plan.toUpperCase()} activé !`, 'Vos nouvelles fonctionnalités sont disponibles'), 2000);
+    }
+  }, 1000);
+}
+
+function upgradePlan(plan) {
+  const prices = { free: '0€', premium: '9.99€', pro: '24.99€' };
+  if (plan === 'free') {
+    if (confirm('Rétrograder vers le plan Free ?')) showToast('warning', 'Plan rétrogradé', 'Certaines fonctionnalités sont désactivées');
+    return;
+  }
+  showToast('info', `Redirection PayPal...`, `Plan ${plan.toUpperCase()} — ${prices[plan]}`);
+  setTimeout(() => showToast('success', `✓ Plan ${plan.toUpperCase()} activé !`, ''), 2000);
+}
+
+function downloadInvoice(id) {
+  showToast('success', `⤓ Facture ${id}`, 'Téléchargement du PDF en cours');
+}
+
+// ============ API KEYS ============
+function generateApiKey() {
+  const key = 'dc_live_' + Math.random().toString(36).substring(2, 18);
+  const name = prompt('Nom de la clé API :', 'Ma Clé API');
+  if (!name) return;
+  showToast('success', `✓ Clé "${name}" créée`, `${key.substring(0, 20)}...`);
+}
+
+function revealKey(elId, key) {
+  const el = document.getElementById(elId);
+  if (el.textContent.includes('•')) { el.textContent = key; }
+  else { el.textContent = key.substring(0, 8) + '••••••••••••••••'; }
+}
+
+function revokeKey(name) {
+  if (confirm(`Révoquer la clé "${name}" ? Cette action est irréversible.`)) {
+    showToast('error', `Clé "${name}" révoquée`, 'Toutes les intégrations utilisant cette clé sont désactivées');
+  }
+}
+
+// ============ SETTINGS ============
+function saveProfile() {
+  showToast('success', '✓ Profil sauvegardé', '');
+}
+
+function revokeAllSessions() {
+  if (confirm('Révoquer toutes les sessions actives ?')) showToast('success', '✓ Sessions révoquées', '');
+}
+
+function confirmDeleteAccount() {
+  if (confirm('Supprimer définitivement votre compte ? Cette action est irréversible.')) {
+    showToast('error', 'Compte supprimé', '');
+    setTimeout(logout, 1000);
+  }
+}
+
+function testWebhook() {
+  const url = document.getElementById('webhook-url').value;
+  if (!url) { showToast('error', 'URL manquante', ''); return; }
+  showToast('info', 'Test webhook...', '');
+  setTimeout(() => showToast('success', '✓ Webhook fonctionnel', 'Message envoyé sur Discord'), 1000);
+}
+
+function saveWebhook() {
+  showToast('success', '✓ Webhook sauvegardé', '');
+}
+
+// ============ LOGS ============
+function exportLogs() {
+  const data = JSON.stringify({ logs: 'données exportées', timestamp: new Date().toISOString() }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'devcore-logs.json';
+  a.click();
+  showToast('success', '⤓ Logs exportés', 'Fichier JSON téléchargé');
+}
+
+function clearLogs() {
+  if (confirm('Vider les logs ?')) showToast('warning', 'Logs vidés', '');
+}
+
+function searchLogs(q) {}
+
+// ============ ANALYTICS ============
+function exportAnalytics() {
+  showToast('success', '⤓ Analytics exportés', 'Fichier JSON téléchargé');
+}
+
+function updateChart(period) {
+  showToast('info', `Graphique: ${period}`, '');
+}
+
+// ============ ADMIN ============
+function viewUser(id) { showToast('info', `Profil: ${id}`, ''); }
+function warnUser(id) { showToast('warning', `⚠ Avertissement envoyé`, `Utilisateur ID: ${id}`); }
+function banUser(id) {
+  if (confirm(`Bannir l'utilisateur ${id} ?`)) showToast('error', `Utilisateur banni`, `ID: ${id}`);
+}
+function adminSearchUsers(q) {}
+function toggleMaintenance(el) {
+  el.classList.toggle('on');
+  const on = el.classList.contains('on');
+  showToast(on ? 'warning' : 'success', on ? '⚠ Mode maintenance activé' : '✓ Mode maintenance désactivé', '');
+}
+function saveAdminSettings() { showToast('success', '✓ Paramètres admin sauvegardés', ''); }
+function exportAdminData() {
+  showToast('success', '⤓ Export global en cours', 'Toutes les données de la plateforme');
+}
+function addModerator() {
+  const id = document.getElementById('mod-discord-id').value;
+  if (!id) { showToast('error', 'ID requis', ''); return; }
+  const role = document.getElementById('mod-role').value;
+  closeModal('modal-add-moderator');
+  showToast('success', `✓ Modérateur ajouté`, `${id} — ${role}`);
+}
+
+// ============ DEPLOY ============
+function deployBotModal() {
+  closeModal('modal-deploy');
+  showToast('warning', '☁ Déploiement...', 'Bot en cours de démarrage sur nos serveurs');
+  setTimeout(() => showToast('success', '✓ Bot déployé !', 'En ligne et opérationnel'), 2500);
+}
+
+// ============ UTILS ============
+function refreshDashboard() {
+  showToast('info', '↻ Actualisation...', 'Récupération des données en temps réel');
+  setTimeout(() => showToast('success', '✓ Dashboard actualisé', ''), 1000);
+}
+
+function exportData() {
+  showToast('success', '⤓ Export de vos données', 'Fichier JSON téléchargé');
+}
+
+function toggleTheme() { showToast('info', 'Thème', 'Mode sombre uniquement — v2.5 apportera le mode clair'); }
+
+// ============ LIVE UPDATES ============
+function startLiveUpdates() {
+  // Animate console cursor
+  setInterval(() => {
+    const cursor = document.getElementById('console-cursor');
+    if (cursor) cursor.style.opacity = cursor.style.opacity === '0' ? '1' : '0';
+  }, 500);
+
+  // Add live log entries
+  const liveMessages = [
+    ['var(--accent-bright)', '▶ Commande /help exécutée par @newuser#5678'],
+    ['var(--success)', '  → Réponse envoyée (42ms)'],
+    ['var(--text-muted)', '  → Cooldown: 3 secondes appliqué'],
+    ['var(--accent-bright)', '▶ Commande /skip exécutée par @dj#0001'],
+    ['var(--success)', '  → Chanson suivante: "Chill Beats Vol.3"'],
+    ['var(--warning)', '⚠ Rate limit atteint — Attente 1000ms'],
+    ['var(--success)', '  → Rate limit levé — Reconnexion OK'],
+  ];
+
+  let msgIdx = 0;
+  setInterval(() => {
+    const console = document.getElementById('live-console');
+    if (!console) return;
+    const cursor = console.querySelector('#console-cursor');
+    if (cursor) cursor.remove();
+
+    const msg = liveMessages[msgIdx % liveMessages.length];
+    const div = document.createElement('div');
+    div.style.color = msg[0];
+    div.textContent = msg[1];
+    console.appendChild(div);
+
+    const newCursor = document.createElement('div');
+    newCursor.id = 'console-cursor';
+    newCursor.style.color = 'var(--accent)';
+    newCursor.textContent = '█';
+    console.appendChild(newCursor);
+    console.scrollTop = console.scrollHeight;
+
+    msgIdx++;
+  }, 3000);
+
+  // Update stats periodically
+  setInterval(() => {
+    const cmds = document.getElementById('stat-cmds');
+    if (cmds) {
+      const current = parseInt(cmds.textContent.replace(',', ''));
+      cmds.textContent = (current + Math.floor(Math.random() * 20)).toLocaleString('fr-FR');
+    }
+  }, 5000);
+}
+
+// ============ DAYS REMAINING ============
+function updateDaysRemaining() {
+  const endDate = new Date('2026-03-17');
+  const today = new Date();
+  const diff = Math.ceil((endDate - today) / (1000 * 60 * 60 * 24));
+  const el = document.getElementById('days-remaining');
+  if (el) el.textContent = diff;
+}
+
+// ============ INIT ============
+document.addEventListener('DOMContentLoaded', () => {
+  updateDaysRemaining();
+
+  // Animate hero stats
+  setTimeout(() => {
+    animateCounter('count-bots', 12847);
+    animateCounter('count-users', 4231);
+  }, 500);
+});
+
+function animateCounter(id, target) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let current = 0;
+  const step = target / 60;
+  const interval = setInterval(() => {
+    current = Math.min(current + step, target);
+    el.textContent = Math.floor(current).toLocaleString('fr-FR');
+    if (current >= target) clearInterval(interval);
+  }, 16);
+}
+
+</script>
+</body>
+</html>
